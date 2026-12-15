@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gaming Night Party Invite (League of Legends × GTA)
 
-## Getting Started
+Interactive 3D party invitation for **Milind & Tien's Gaming Night** (January 9th at 5:00 PM PST, 15001 35th Ave W, Apt 26-203, Lynnwood, WA 98087).
 
-First, run the development server:
+## Features
+1. **3D Patterned Envelope & Jinx Rocket Explosion**: Interactive Three.js 3D envelope patterned with LoL Hextech × GTA Vice City motifs. Clicking the Jinx seal fires a 3D shark rocket that explodes and blasts the envelope open.
+2. **Event Details & 3D Hybrid Map**: Live countdown to Jan 9th 5:00 PM PST, hosts & address card, and an orbitable 3D diorama blending Summoner's Rift and GTA Vice City with a pulsing Party HQ beacon.
+3. **GTA 3D Food Showcase**: Interactive 3D turntable models for **Crispy Spring Rolls**, **Homemade Pasta**, and **Caramel Flan** with GTA-style stat bars.
+4. **League of Legends Match-Found RSVP**: Classic Hextech Accept / Decline queue pop modal wired to `/api/rsvp`.
 
+## Deploying to Vercel & Getting RSVP Notifications
+1. Push this repo to GitHub and import it in [Vercel](https://vercel.com), or run `npx vercel`.
+2. To receive instant notifications whenever someone Accepts or Declines, add **either** (or both) in your Vercel Project → **Settings → Environment Variables**:
+   - **Discord (recommended, free & instant):**
+     - `DISCORD_WEBHOOK_URL` = your Discord channel webhook URL
+   - **Email via Resend:**
+     - `RESEND_API_KEY` = your Resend API key
+     - `NOTIFY_EMAIL` = your email address
+3. Even without env vars, all RSVPs are logged in **Vercel Runtime Logs**, and guests get a one-click **Copy RSVP Summary** button.
+
+## Background Music (GTA & League of Legends)
+- On GTA scenes (`Details & Map` and `3D Menu`), the app automatically plays `/audio/gta-san-andreas.mp3` if present, or falls back to a built-in West Coast synth groove.
+- On the LoL Accept / Decline popup (`RSVP`), it automatically plays `/audio/locke-ashen-exorcist.mp3` if present, or falls back to a built-in dark orchestral synth theme.
+- To use the exact original MP3 recordings, place `gta-san-andreas.mp3` and `locke-ashen-exorcist.mp3` inside `public/audio/` before deploying.
+
+## Local Development
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

@@ -1,26 +1,245 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #060812;
+  --foreground: #f1f5f9;
+  --hextech-gold: #c8aa6e;
+  --hextech-cyan: #0ac8b9;
+  --vice-pink: #ff2e93;
+  --vice-purple: #9d4edd;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-app);
+  --font-hud: var(--font-app);
+  --font-sans: var(--font-app);
+  --font-body-pixel: var(--font-app);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  background: radial-gradient(circle at 20% 20%, #140f2d 0%, #060812 55%, #04060d 100%);
+  background-attachment: fixed;
+  color: var(--foreground);
+  font-family: var(--font-app), sans-serif;
+  overflow-x: hidden;
+  width: 100%;
+}
+
+.font-display {
+  font-family: var(--font-app), sans-serif;
+  line-height: 1.2;
+}
+
+.font-hud {
+  font-family: var(--font-app), sans-serif;
+}
+
+.font-pixel-body {
+  font-family: var(--font-app), sans-serif;
+}
+
+/* Hextech & Vice City custom borders and glows */
+.hextech-panel {
+  background: linear-gradient(160deg, rgba(14, 21, 38, 0.92), rgba(8, 12, 24, 0.96));
+  border: 1px solid rgba(200, 170, 110, 0.45);
+  box-shadow: 0 0 30px rgba(10, 200, 185, 0.12), inset 0 0 20px rgba(200, 170, 110, 0.06);
+}
+
+.gta-panel {
+  background: linear-gradient(155deg, rgba(15, 10, 28, 0.92), rgba(8, 7, 18, 0.96));
+  border: 1px solid rgba(255, 46, 147, 0.45);
+  box-shadow: 0 0 32px rgba(255, 46, 147, 0.16), inset 0 0 20px rgba(157, 78, 221, 0.08);
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 18px rgba(255, 46, 147, 0.45), 0 0 36px rgba(10, 200, 185, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(255, 46, 147, 0.75), 0 0 55px rgba(10, 200, 185, 0.45);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.animate-pulse-glow {
+  animation: pulseGlow 2.4s ease-in-out infinite;
 }
+
+@keyframes screenShake {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-8px, 6px); }
+  30% { transform: translate(9px, -7px); }
+  45% { transform: translate(-6px, -5px); }
+  60% { transform: translate(6px, 5px); }
+  75% { transform: translate(-4px, 3px); }
+}
+
+.animate-shake {
+  animation: screenShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes slowIntroFade {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.animate-slow-intro-1 {
+  opacity: 0;
+  animation: slowIntroFade 3.2s ease-out 0.3s forwards;
+}
+
+.animate-slow-intro-2 {
+  opacity: 0;
+  animation: slowIntroFade 3.4s ease-out 1.6s forwards;
+}
+
+@keyframes letterPop3D {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) translateZ(-60px) rotateX(-55deg) scale(0.75);
+    filter: blur(6px);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-3px) translateZ(12px) rotateX(6deg) scale(1.06);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) translateZ(0) rotateX(0deg) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes palmSway {
+  0%, 100% {
+    transform: rotate(-2.5deg) scale(1);
+  }
+  50% {
+    transform: rotate(2.5deg) scale(1.03);
+  }
+}
+
+@keyframes beatGlow {
+  0%, 100% {
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.85), 0 0 22px rgba(255, 46, 147, 0.28), 0 0 18px rgba(10, 200, 185, 0.16);
+    border-color: rgba(255, 46, 147, 0.48);
+  }
+  50% {
+    box-shadow: 0 24px 55px rgba(0, 0, 0, 0.85), 0 0 46px rgba(255, 46, 147, 0.65), 0 0 28px rgba(10, 200, 185, 0.25);
+    border-color: rgba(255, 77, 166, 0.88);
+  }
+}
+
+@keyframes holoFloat {
+  0%, 100% {
+    transform: rotateX(6deg) translateY(0px);
+  }
+  50% {
+    transform: rotateX(6deg) translateY(-5px);
+  }
+}
+
+@keyframes eqBounce {
+  0%, 100% {
+    transform: scaleY(0.25);
+  }
+  30% {
+    transform: scaleY(1);
+  }
+  65% {
+    transform: scaleY(0.45);
+  }
+}
+
+.animate-palm-sway {
+  transform-origin: bottom center;
+  animation: palmSway 2.8s ease-in-out infinite;
+}
+
+.animate-beat-grid {
+  animation: beatGlow 3.2s ease-in-out infinite;
+}
+
+.animate-holo-float {
+  animation: holoFloat 2.4s ease-in-out infinite;
+}
+
+.animate-eq-bar {
+  transform-origin: bottom;
+  animation: eqBounce 0.48s ease-in-out infinite;
+}
+
+.letter-3d {
+  display: inline-block;
+  opacity: 0;
+  animation: letterPop3D 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes scratchMaskReveal {
+  0% {
+    clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+  }
+  20% {
+    clip-path: polygon(0 0, 24% 0, 18% 45%, 26% 70%, 20% 100%, 0 100%);
+  }
+  45% {
+    clip-path: polygon(0 0, 52% 0, 46% 35%, 55% 68%, 49% 100%, 0 100%);
+  }
+  75% {
+    clip-path: polygon(0 0, 82% 0, 76% 40%, 85% 75%, 79% 100%, 0 100%);
+  }
+  100% {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
+@keyframes scratchStylusSweep {
+  0% {
+    left: 0%;
+    top: 25%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  25% {
+    top: 72%;
+  }
+  45% {
+    top: 20%;
+  }
+  65% {
+    top: 76%;
+  }
+  85% {
+    top: 30%;
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    top: 50%;
+    opacity: 0;
+  }
+}
+
+.animate-scratch-reveal {
+  clip-path: polygon(0 0, 0 0, 0 100%, 0 100%);
+  animation: scratchMaskReveal 2.6s steps(28, end) 1.5s forwards;
+}
+
+.animate-scratch-stylus {
+  opacity: 0;
+  animation: scratchStylusSweep 2.6s linear 1.5s forwards;
+}
+
