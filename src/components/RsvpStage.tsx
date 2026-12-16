@@ -1,9 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
-import { CheckCircle2, X, Copy } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Check, X, Copy, CalendarPlus, Download } from "lucide-react";
 import { PARTY_CONFIG } from "@/lib/partyConfig";
 import { soundEngine } from "@/lib/soundEffects";
+import SummonIntro from "@/components/SummonIntro";
+import RuneCircle from "@/components/RuneCircle";
+import { googleCalendarUrl } from "@/lib/calendar";
+
+// "Saturday, January 9th" -> "Sat, Jan 9"
+const SHORT_DATE = PARTY_CONFIG.dateDisplay.replace(/^(\w{3})\w*,\s*(\w{3})\w*\s+(\d+).*/, "$1, $2 $3");
+// "January 9th"
+const LONG_DATE = PARTY_CONFIG.dateDisplay.split(", ")[1] ?? PARTY_CONFIG.dateDisplay;
+const TIME = PARTY_CONFIG.timeDisplay.replace(/\s*PST$/, "");
+const PLACE = PARTY_CONFIG.location.shortName.split("•").pop()?.trim() ?? "";
+
+// Hex-ended button shape used across the League client look
+const HEX_CLIP = "polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%)";
 
 export default function RsvpStage() {
   const [name, setName] = useState("");
@@ -15,10 +28,57 @@ export default function RsvpStage() {
     notifiedVia: string[];
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [phase, setPhase] = useState<"queue" | "intro" | "match">("queue");
+  const [showIntro, setShowIntro] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // Play the summons each time the RSVP section scrolls into view.
+  // Once the section is fully off screen it resets, so scrolling back plays it again.
+  // The name, note and RSVP result are kept.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    let armed = true;
+    let chargeTimer: number | undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry.isIntersecting) {
+          armed = true;
+          window.clearTimeout(chargeTimer);
+          setShowIntro(false);
+          setPhase("queue");
+          return;
+        }
+        if (!armed || entry.intersectionRatio < 0.5) return;
+        armed = false;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          setPhase("match");
+          return;
+        }
+        setPhase("intro");
+        setShowIntro(true);
+        chargeTimer = window.setTimeout(() => soundEngine.playMeteorWhoosh(1.1), 300);
+      },
+      { threshold: [0, 0.5] }
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(chargeTimer);
+    };
+  }, []);
+
+  const handleReveal = useCallback(() => {
+    setPhase("match");
+    soundEngine.playQueuePop();
+  }, []);
+
+  const handleIntroDone = useCallback(() => setShowIntro(false), []);
 
   const submitRsvp = async (status: "accepted" | "declined") => {
     if (!name.trim()) {
-      setError("Enter your name / Summoner tag first!");
+      setError("Enter your name first!");
       return;
     }
     setError(null);
@@ -57,7 +117,7 @@ export default function RsvpStage() {
   };
 
   const copySummary = () => {
-    const text = `Gaming Night RSVP (${PARTY_CONFIG.dateDisplay} @ ${PARTY_CONFIG.timeDisplay}): ${name} ${
+    const text = `Christmas Party RSVP (${PARTY_CONFIG.dateDisplay} @ ${PARTY_CONFIG.timeDisplay}): ${name} ${
       result?.status === "accepted" ? "ACCEPTED ✅" : "DECLINED ❌"
     }${note ? ` — Note: ${note}` : ""}`;
     navigator.clipboard.writeText(text);
@@ -65,226 +125,279 @@ export default function RsvpStage() {
     setTimeout(() => setCopied(false), 2500);
   };
 
+  // Staggered rise for the card's rows
+  const rise = (i: number): React.CSSProperties => ({
+    animation: `summonRise 450ms ease-out ${250 + i * 70}ms both`,
+  });
+
   return (
-    <section className="w-full max-w-3xl mx-auto px-4 py-12 sm:py-16 flex flex-col items-center justify-center min-h-[90vh]">
-      {/* Outer Concentric Gold Hextech Ring */}
-      <div className="relative flex flex-col items-center justify-center p-4 sm:p-8 rounded-full border border-[#c8aa6e]/35 shadow-[0_0_60px_rgba(10,200,185,0.12)]">
-        {/* Main Circular Match Found Portal */}
-        <div
-          className="relative w-[335px] h-[335px] sm:w-[440px] sm:h-[440px] rounded-full flex flex-col items-center justify-center px-6 sm:px-10 text-center shadow-[0_0_45px_rgba(25,227,255,0.28),inset_0_0_50px_rgba(10,200,185,0.22)]"
-          style={{
-            background:
-              "radial-gradient(circle at 50% 42%, #183446 0%, #0b1824 58%, #050a12 100%)",
-          }}
+    <section
+      id="mission-rsvp"
+      ref={sectionRef}
+      className="relative w-full max-w-3xl mx-auto px-4 py-12 sm:py-16 flex flex-col items-center justify-center min-h-[90vh]"
+    >
+      {phase === "queue" && (
+        <p
+          className="font-hud text-xs sm:text-sm uppercase tracking-[0.35em] text-[#c8aa6e]"
+          style={{ animation: "queuePulse 1.6s ease-in-out infinite" }}
         >
-          {/* Glowing Cyan + Gold Outer Ring SVG */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 100 100"
-            className="absolute inset-0 w-full h-full pointer-events-none"
+          Searching for match...
+        </p>
+      )}
+
+      {showIntro && <SummonIntro onReveal={handleReveal} onDone={handleIntroDone} />}
+
+      {phase === "match" && (
+        <div className="relative flex w-full flex-col items-center">
+          {/* Faint rune circle turning slowly behind the card */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 opacity-25 sm:h-[720px] sm:w-[720px]"
+            style={{ animation: "summonGhostIn 900ms ease-out both" }}
           >
-            <defs>
-              <linearGradient id="lol-cyan-ring" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#8ef7ff" />
-                <stop offset="50%" stopColor="#0ac8b9" />
-                <stop offset="100%" stopColor="#38bdf8" />
-              </linearGradient>
-              <filter id="cyan-glow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="1.4" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-            <circle
-              cx="50"
-              cy="50"
-              r="49"
-              fill="none"
-              stroke="#c8aa6e"
-              strokeWidth="0.55"
-              opacity="0.8"
-            />
-            {/* Base glowing cyan ring */}
-            <circle
-              cx="50"
-              cy="50"
-              r="47.2"
-              fill="none"
-              stroke="url(#lol-cyan-ring)"
-              strokeWidth="1.4"
-              opacity="0.45"
-            />
-            {/* Circulating bright cyan energy arc */}
-            <circle
-              cx="50"
-              cy="50"
-              r="47.2"
-              fill="none"
-              stroke="url(#lol-cyan-ring)"
-              strokeWidth="2.5"
-              filter="url(#cyan-glow)"
-              strokeDasharray="95 205"
-              strokeLinecap="round"
-              className="origin-center animate-[spin_2.8s_linear_infinite]"
-            />
-            {/* Secondary counter-glint arc */}
-            <circle
-              cx="50"
-              cy="50"
-              r="47.2"
-              fill="none"
-              stroke="#e0fcff"
-              strokeWidth="1.8"
-              filter="url(#cyan-glow)"
-              strokeDasharray="28 272"
-              strokeLinecap="round"
-              className="origin-center animate-[spin_2.8s_linear_infinite]"
-            />
-          </svg>
+            <RuneCircle />
+          </div>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(10,200,185,0.18)_0%,rgba(10,200,185,0)_65%)]"
+          />
 
-          {!result ? (
-            <div className="relative z-10 w-full flex flex-col items-center space-y-2.5 sm:space-y-3.5 -mt-3">
-              {/* Iconic LoL Gold & Navy Diagonal-Slash Crest */}
-              <svg
-                viewBox="0 0 64 64"
-                className="w-11 h-11 sm:w-14 sm:h-14 drop-shadow-[0_2px_10px_rgba(200,170,110,0.45)]"
-                fill="none"
-              >
-                <path
-                  d="M16 12 H44 L52 20 V48 L44 52 H16 L12 44 V16 Z"
-                  fill="#07101f"
-                  stroke="#c8aa6e"
-                  strokeWidth="3"
-                />
-                <path
-                  d="M21 17 H41 L47 23 V43 L41 47 H21 L17 41 V21 Z"
-                  stroke="#9c7b38"
-                  strokeWidth="1.5"
-                />
-                <path
-                  d="M19 45 L45 19"
-                  stroke="#c8aa6e"
-                  strokeWidth="3.5"
-                  strokeLinecap="round"
-                />
-              </svg>
+          {/* The card */}
+          <div
+            className="relative w-full max-w-[350px] sm:max-w-[440px] mt-8"
+            style={{ animation: "summonCardIn 550ms cubic-bezier(0.2, 0.8, 0.2, 1) both" }}
+          >
+            {/* Gold outer border with a thin inner line */}
+            <div className="absolute inset-0 border border-[#785a28] bg-[linear-gradient(180deg,#0a1428_0%,#010a13_55%,#010a13_100%)] shadow-[0_20px_60px_rgba(0,0,0,0.75),0_0_40px_rgba(10,200,185,0.12)]" />
+            <div className="pointer-events-none absolute inset-[5px] border border-[#c8aa6e]/25" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#f0e6d2] to-transparent opacity-70" />
+            <CornerFiligree />
 
-              <div>
-                <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-[0.14em] text-[#f0e6d2] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-                  MATCH FOUND
-                </h2>
-                <p className="text-[11px] sm:text-xs text-slate-300/90 tracking-wide mt-0.5">
-                  Gaming Night • {PARTY_CONFIG.dateDisplay} • {PARTY_CONFIG.timeDisplay}
-                </p>
-              </div>
+            {/* Crest sitting on the top edge */}
+            <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2">
+              <HextechCrest done={result?.status === "accepted"} declined={result?.status === "declined"} />
+            </div>
 
-              {/* Compact Hextech Inputs inside the Circle */}
-              <div className="w-full max-w-[245px] sm:max-w-[290px] space-y-2 pt-0.5">
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Your Name / Summoner Tag *"
-                  className="w-full px-3 py-2 rounded bg-[#050b14]/85 border border-[#c8aa6e]/55 focus:border-[#0ac8b9] focus:outline-none text-white placeholder:text-slate-400 text-xs sm:text-sm text-center"
-                />
-                <input
-                  type="text"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Optional note (allergies, bringing snacks)"
-                  className="w-full px-3 py-1.5 rounded bg-[#050b14]/75 border border-slate-700/80 focus:border-[#c8aa6e] focus:outline-none text-slate-200 placeholder:text-slate-500 text-[11px] sm:text-xs text-center"
-                />
-              </div>
+            <div className="relative px-6 pb-7 pt-12 sm:px-10 sm:pb-9 sm:pt-14 text-center">
+              {!result ? (
+                <>
+                  <p style={rise(0)} className="font-hud text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.42em] text-[#0ac8b9]">
+                    Christmas party summons
+                  </p>
+                  <h2
+                    style={rise(1)}
+                    className="mt-2 whitespace-nowrap font-display text-[34px] sm:text-[44px] leading-none font-bold tracking-[0.06em] bg-gradient-to-b from-[#f0e6d2] via-[#c8aa6e] to-[#8a6a2c] bg-clip-text text-transparent [filter:drop-shadow(0_2px_10px_rgba(200,170,110,0.25))]"
+                  >
+                    ARE YOU IN?
+                  </h2>
+                  <Ornament style={rise(2)} />
 
-              {error && (
-                <p className="text-[11px] sm:text-xs text-rose-400 font-semibold">
-                  {error}
-                </p>
+                  {/* Match details */}
+                  <div style={rise(3)} className="mt-4 grid grid-cols-3 border-y border-[#463714]/80 py-3">
+                    {[
+                      { label: "Date", value: SHORT_DATE },
+                      { label: "Time · PST", value: TIME },
+                      { label: "Map", value: PLACE },
+                    ].map((d, i) => (
+                      <div key={d.label} className={i > 0 ? "border-l border-[#463714]/80" : ""}>
+                        <p className="font-hud text-[9px] sm:text-[10px] uppercase tracking-[0.22em] text-[#a09b8c]">{d.label}</p>
+                        <p className="mt-0.5 font-display text-[13px] sm:text-base font-bold text-[#f0e6d2]">{d.value}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Name and note */}
+                  <div style={rise(4)} className="mt-5 space-y-2.5 text-left">
+                    <label className="block">
+                      <span className="font-hud text-[10px] uppercase tracking-[0.25em] text-[#c8aa6e]">Your name</span>
+                      <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          if (error) setError(null);
+                        }}
+                        placeholder="Who's queuing up?"
+                        className="mt-1 w-full border border-[#463714] bg-[#010a13] px-3 py-2.5 text-sm text-[#f0e6d2] placeholder:text-[#5b5a56] transition-colors focus:border-[#c8aa6e] focus:outline-none focus:shadow-[0_0_0_1px_rgba(10,200,185,0.35),0_0_18px_rgba(10,200,185,0.18)]"
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      placeholder="Optional note (allergies, snacks)"
+                      aria-label="Optional note"
+                      className="w-full border border-[#1e2328] bg-[#010a13] px-3 py-2 text-xs text-[#a09b8c] placeholder:text-[#5b5a56] transition-colors focus:border-[#785a28] focus:outline-none"
+                    />
+                    {error && <p className="text-xs font-semibold text-rose-300">{error}</p>}
+                  </div>
+
+                  {/* Accept window bar */}
+                  <div style={rise(5)} className="mt-5">
+                    <div className="relative h-[3px] w-full bg-[#1e2328]">
+                      <div
+                        className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#005a82] via-[#0ac8b9] to-[#cdfafa]"
+                        style={{ animation: "summonTimer 12s linear infinite" }}
+                      >
+                        <span className="absolute -right-1 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_10px_3px_rgba(10,200,185,0.9)]" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Accept / decline */}
+                  <div style={rise(6)} className="mt-5">
+                    <div className="p-[2px] bg-gradient-to-b from-[#f0e6d2] via-[#c8aa6e] to-[#785a28]" style={{ clipPath: HEX_CLIP }}>
+                      <button
+                        disabled={submitting}
+                        onClick={() => submitRsvp("accepted")}
+                        style={{ clipPath: HEX_CLIP }}
+                        className="group relative block w-full overflow-hidden bg-[linear-gradient(180deg,#0b3c48_0%,#06222c_55%,#041820_100%)] py-3 sm:py-3.5 font-display text-base sm:text-lg font-bold uppercase tracking-[0.3em] text-[#cdfafa] shadow-[inset_0_0_22px_rgba(10,200,185,0.45)] transition-all hover:brightness-125 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                      >
+                        <span
+                          aria-hidden
+                          className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+                          style={{ animation: "summonShine 3.2s ease-in-out 1s infinite" }}
+                        />
+                        <span className="relative">{submitting ? "Locking in..." : "Accept"}</span>
+                      </button>
+                    </div>
+                    <button
+                      disabled={submitting}
+                      onClick={() => submitRsvp("declined")}
+                      className="mt-3 font-hud text-[11px] uppercase tracking-[0.3em] text-[#a09b8c] transition-colors hover:text-rose-300 disabled:opacity-50 cursor-pointer"
+                    >
+                      Decline
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="flex flex-col items-center">
+                  <p style={rise(0)} className={`font-hud text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.42em] ${result.status === "accepted" ? "text-[#0ac8b9]" : "text-rose-300"}`}>
+                    {result.status === "accepted" ? "Champion locked in" : "Queue dodged"}
+                  </p>
+                  <h3
+                    style={rise(1)}
+                    className="mt-2 font-display text-[28px] sm:text-[36px] leading-tight font-bold bg-gradient-to-b from-[#f0e6d2] via-[#c8aa6e] to-[#8a6a2c] bg-clip-text text-transparent"
+                  >
+                    {result.status === "accepted" ? `See you ${LONG_DATE}, ${name}!` : `Maybe next time, ${name}!`}
+                  </h3>
+                  <Ornament style={rise(2)} />
+                  <p style={rise(3)} className="mt-3 max-w-[300px] text-xs sm:text-sm text-[#a09b8c]">
+                    {result.notifiedVia.length > 0
+                      ? `Milind & Tien have been notified (${result.notifiedVia.join(" + ")}).`
+                      : "Your RSVP was recorded! Copy below to text Milind & Tien."}
+                  </p>
+
+                  {result.status === "accepted" && (
+                    <div style={rise(4)} className="mt-5 grid w-full grid-cols-2 gap-2">
+                      <a
+                        href={googleCalendarUrl()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ clipPath: HEX_CLIP }}
+                        className="inline-flex items-center justify-center gap-1.5 bg-gradient-to-b from-[#f0e6d2] via-[#c8aa6e] to-[#8a6a2c] px-3 py-2.5 font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#010a13] hover:brightness-110"
+                      >
+                        <CalendarPlus className="h-3.5 w-3.5" />
+                        Google Cal
+                      </a>
+                      <a
+                        href="/api/calendar"
+                        download="christmas-party.ics"
+                        style={{ clipPath: HEX_CLIP }}
+                        className="inline-flex items-center justify-center gap-1.5 border border-[#c8aa6e] bg-[#0a1428] px-3 py-2.5 font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#f0e6d2] hover:bg-[#0f1e38]"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Apple / Outlook
+                      </a>
+                    </div>
+                  )}
+
+                  <div style={rise(5)} className="mt-4 flex items-center gap-5">
+                    <button
+                      onClick={copySummary}
+                      className="inline-flex items-center gap-1.5 font-hud text-[11px] uppercase tracking-[0.22em] text-[#0ac8b9] hover:text-[#cdfafa] cursor-pointer"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      {copied ? "Copied!" : "Copy summary"}
+                    </button>
+                    <button
+                      onClick={() => setResult(null)}
+                      className="font-hud text-[11px] uppercase tracking-[0.22em] text-[#a09b8c] hover:text-[#f0e6d2] cursor-pointer"
+                    >
+                      Change
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
-          ) : (
-            <div className="relative z-10 flex flex-col items-center space-y-3 px-2">
-              <div
-                className={`w-14 h-14 rounded-full flex items-center justify-center border-2 ${
-                  result.status === "accepted"
-                    ? "bg-[#0ac8b9]/20 border-[#0ac8b9] text-[#0ac8b9]"
-                    : "bg-rose-500/20 border-rose-400 text-rose-300"
-                }`}
-              >
-                {result.status === "accepted" ? (
-                  <CheckCircle2 className="w-8 h-8" />
-                ) : (
-                  <X className="w-8 h-8" />
-                )}
-              </div>
-
-              <div>
-                <p className="font-hud text-[11px] uppercase tracking-[0.25em] text-[#c8aa6e]">
-                  {result.status === "accepted" ? "CHAMPION LOCKED IN" : "QUEUE DODGED"}
-                </p>
-                <h3 className="font-display text-xl sm:text-2xl font-bold text-white mt-0.5">
-                  {result.status === "accepted"
-                    ? `See you Jan 9th, ${name}!`
-                    : `Maybe next time, ${name}!`}
-                </h3>
-                <p className="text-[11px] sm:text-xs text-slate-300 mt-1 max-w-[260px]">
-                  {result.notifiedVia.length > 0
-                    ? `Milind & Tien have been notified (${result.notifiedVia.join(" + ")}).`
-                    : "Your RSVP was recorded! Copy below to text Milind & Tien."}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                <button
-                  onClick={copySummary}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#0ac8b9]/20 border border-[#0ac8b9] text-[#0ac8b9] font-hud text-xs uppercase tracking-wider hover:bg-[#0ac8b9]/30 cursor-pointer"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  {copied ? "Copied!" : "Copy Summary"}
-                </button>
-                <button
-                  onClick={() => setResult(null)}
-                  className="px-3 py-1.5 rounded bg-slate-800/80 text-slate-300 font-hud text-xs uppercase tracking-wider hover:bg-slate-700 cursor-pointer"
-                >
-                  Change
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Signature Bottom-Edge ACCEPT! Button (notched into the cyan ring) */}
-          {!result && (
-            <div className="absolute -bottom-5 sm:-bottom-6 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center">
-              <button
-                disabled={submitting}
-                onClick={() => submitRsvp("accepted")}
-                style={{
-                  clipPath:
-                    "polygon(10% 0%, 90% 0%, 100% 50%, 90% 100%, 10% 100%, 0% 50%)",
-                }}
-                className="relative px-10 sm:px-14 py-2.5 sm:py-3 bg-gradient-to-b from-[#134e63] via-[#0c2e3d] to-[#081f2b] border-2 border-[#38bdf8] text-[#f0f9ff] font-display font-bold text-sm sm:text-base tracking-[0.22em] uppercase shadow-[0_0_25px_rgba(10,200,185,0.7)] hover:brightness-125 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-              >
-                {submitting ? "LOCKING..." : "ACCEPT!"}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* DECLINE Button directly below ACCEPT! */}
-        {!result && (
-          <div className="mt-8 sm:mt-10 z-20">
-            <button
-              disabled={submitting}
-              onClick={() => submitRsvp("declined")}
-              className="px-6 py-1.5 bg-[#0a101a] border border-[#c8aa6e]/70 text-[#c8aa6e] font-display font-bold text-xs tracking-[0.24em] uppercase hover:bg-rose-950/60 hover:border-rose-400 hover:text-rose-300 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
-            >
-              DECLINE
-            </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </section>
+  );
+}
+
+/** Gold line with a diamond in the middle. */
+function Ornament({ style }: { style?: React.CSSProperties }) {
+  return (
+    <div style={style} className="mx-auto mt-3 flex w-44 items-center gap-2" aria-hidden>
+      <span className="h-px flex-1 bg-gradient-to-r from-transparent to-[#c8aa6e]" />
+      <span className="h-1.5 w-1.5 rotate-45 border border-[#c8aa6e]" />
+      <span className="h-2 w-2 rotate-45 bg-[#c8aa6e]" />
+      <span className="h-1.5 w-1.5 rotate-45 border border-[#c8aa6e]" />
+      <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#c8aa6e]" />
+    </div>
+  );
+}
+
+/** Angular gold corners on all four corners of the card. */
+function CornerFiligree() {
+  const corners = [
+    "left-0 top-0",
+    "right-0 top-0 -scale-x-100",
+    "left-0 bottom-0 -scale-y-100",
+    "right-0 bottom-0 -scale-x-100 -scale-y-100",
+  ];
+  return (
+    <>
+      {corners.map((pos) => (
+        <svg
+          key={pos}
+          aria-hidden
+          viewBox="0 0 40 40"
+          className={`pointer-events-none absolute h-9 w-9 sm:h-10 sm:w-10 ${pos}`}
+        >
+          <path d="M1 22 V7 L7 1 H22" fill="none" stroke="#c8aa6e" strokeWidth="2" />
+          <path d="M5 16 V9 L9 5 H16" fill="none" stroke="#785a28" strokeWidth="1" />
+          <rect x="22" y="-1.5" width="3" height="3" fill="#f0e6d2" transform="rotate(45 23.5 0)" />
+          <rect x="-1.5" y="22" width="3" height="3" fill="#f0e6d2" transform="rotate(45 0 23.5)" />
+        </svg>
+      ))}
+    </>
+  );
+}
+
+/** Diamond crest with a glowing hextech crystal. Shows a check or an X after the RSVP. */
+function HextechCrest({ done, declined }: { done: boolean; declined: boolean }) {
+  return (
+    <div className="relative h-16 w-16 sm:h-[72px] sm:w-[72px]" style={{ animation: "summonPop 450ms ease-out 150ms both" }}>
+      <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(10,200,185,0.45)_0%,rgba(10,200,185,0)_70%)] scale-150" />
+      <div className="absolute inset-[8px] rotate-45 bg-gradient-to-br from-[#f0e6d2] via-[#c8aa6e] to-[#785a28] shadow-[0_4px_14px_rgba(0,0,0,0.7)]" />
+      <div className="absolute inset-[12px] rotate-45 bg-[#010a13]" />
+      <div className="absolute inset-[16px] rotate-45 border border-[#c8aa6e]/60" />
+      <div
+        className={`absolute inset-[21px] rotate-45 ${
+          declined
+            ? "bg-gradient-to-br from-rose-200 via-rose-400 to-rose-800"
+            : "bg-gradient-to-br from-[#cdfafa] via-[#0ac8b9] to-[#005a82]"
+        } shadow-[0_0_14px_rgba(10,200,185,0.8)]`}
+        style={{ animation: "summonCrystal 2.4s ease-in-out infinite" }}
+      />
+      {(done || declined) && (
+        <div className="absolute inset-0 flex items-center justify-center text-[#010a13]">
+          {done ? <Check className="h-5 w-5" strokeWidth={3.5} /> : <X className="h-5 w-5" strokeWidth={3.5} />}
+        </div>
+      )}
+    </div>
   );
 }

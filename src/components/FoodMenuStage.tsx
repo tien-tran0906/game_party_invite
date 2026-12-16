@@ -18,7 +18,7 @@ export default function FoodMenuStage() {
   };
 
   return (
-    <section className="w-full max-w-4xl mx-auto px-4 min-h-[85vh] flex flex-col justify-center py-12 space-y-7">
+    <section id="mission-menu" className="w-full max-w-4xl mx-auto px-4 min-h-[85vh] flex flex-col justify-center py-12 space-y-7">
       {/* GTA-style Header */}
       <div className="text-center space-y-2">
         <div className="inline-flex items-center gap-1.5 text-[#f59e0b]">

@@ -4,10 +4,11 @@ import React from "react";
 import { Calendar, Clock, Users, Gamepad2, ChevronDown, ExternalLink } from "lucide-react";
 import { PARTY_CONFIG } from "@/lib/partyConfig";
 import Map3DScene from "./Map3DScene";
+import CrewStage from "./CrewStage";
 
 export default function EventDetailsStage() {
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 space-y-24 sm:space-y-32">
+    <div className="relative isolate w-full max-w-4xl mx-auto px-4 space-y-24 sm:space-y-32">
       {/* SECTION 1: Hero & Event Info */}
       <section className="relative min-h-[82vh] flex flex-col justify-center py-10 space-y-8">
         <div className="text-center space-y-5">
@@ -121,7 +122,7 @@ export default function EventDetailsStage() {
             </div>
 
             <div className="relative z-10 w-full max-w-full px-3 sm:px-12 py-5 sm:py-8 [transform:rotateX(22deg)] sm:[transform:rotateX(30deg)] [transform-style:preserve-3d]">
-              {/* Opaque 3D Cross-Grid Surface Plane around GAMING NIGHT */}
+              {/* Opaque 3D Cross-Grid Surface Plane around the party title */}
               <div
                 aria-hidden="true"
                 className="animate-beat-grid absolute inset-0 rounded-2xl bg-[#070b1a]/95 border border-[#c8aa6e]/40 overflow-hidden"
@@ -145,54 +146,63 @@ export default function EventDetailsStage() {
 
               <h1
                 aria-label={PARTY_CONFIG.title}
-                className="relative z-10 font-display text-[clamp(2.5rem,11vw,7.5rem)] leading-none font-bold uppercase tracking-wider"
+                className="relative z-10 font-display text-[clamp(2.5rem,11vw,5.25rem)] leading-none font-bold uppercase tracking-wider"
               >
                 <span className="inline-flex flex-wrap items-center justify-center">
-                  {PARTY_CONFIG.title.split("").map((char, idx) =>
-                    char === " " ? (
-                      <span key={idx} className="w-full h-1 sm:w-6 sm:h-auto" />
-                    ) : (
-                      <span
-                        key={idx}
-                        className={`letter-3d ${char === "I" ? "-mx-[0.06em]" : "-mx-[0.035em]"}`}
-                        style={{ animationDelay: `${idx * 110}ms` }}
-                      >
-                        <svg
-                          viewBox={char === "I" ? "0 0 34 88" : "0 0 60 88"}
-                          className={`h-[1.02em] overflow-visible ${
-                            char === "I" ? "w-[0.34em]" : "w-[0.60em]"
-                          }`}
-                        >
-                          <text
-                            x={char === "I" ? 17 : 30}
-                            y="70"
-                            textAnchor="middle"
-                            fill="url(#lol-gold-face)"
-                            stroke="#6e5426"
-                            strokeWidth="4.5"
-                            strokeLinejoin="round"
-                            paintOrder="stroke"
-                            filter="url(#lol-bevel)"
-                            fontSize="76"
-                            fontWeight="700"
-                            style={{ fontFamily: "inherit" }}
+                  {/* Each word stays together, so a line never breaks inside a word */}
+                  {PARTY_CONFIG.title.split(" ").map((word, w, words) => {
+                    const offset = words.slice(0, w).join(" ").length + (w > 0 ? 1 : 0);
+                    return (
+                      <React.Fragment key={w}>
+                        {w > 0 && <span className="w-full h-1 sm:w-6 sm:h-auto" />}
+                        <span className="inline-flex whitespace-nowrap">
+                          {word.split("").map((char, i) => {
+                            const idx = offset + i;
+                            return (
+                          <span
+                            key={idx}
+                            className={`letter-3d ${char === "I" ? "-mx-[0.06em]" : "-mx-[0.035em]"}`}
+                            style={{ animationDelay: `${idx * 110}ms` }}
                           >
-                            {char}
-                          </text>
-                        </svg>
-                      </span>
-                    )
-                  )}
+                            <svg
+                              viewBox={char === "I" ? "0 0 34 88" : "0 0 60 88"}
+                              className={`h-[1.02em] overflow-visible ${
+                                char === "I" ? "w-[0.34em]" : "w-[0.60em]"
+                              }`}
+                            >
+                              <text
+                                x={char === "I" ? 17 : 30}
+                                y="70"
+                                textAnchor="middle"
+                                fill="url(#lol-gold-face)"
+                                stroke="#6e5426"
+                                strokeWidth="4.5"
+                                strokeLinejoin="round"
+                                paintOrder="stroke"
+                                filter="url(#lol-bevel)"
+                                fontSize="76"
+                                fontWeight="700"
+                                style={{ fontFamily: "inherit" }}
+                              >
+                                {char}
+                              </text>
+                            </svg>
+                          </span>
+                            );
+                          })}
+                        </span>
+                      </React.Fragment>
+                    );
+                  })}
                 </span>
               </h1>
 
               {/* Scratchboard Foil Reveal Tagline inside the grid */}
               <div className="relative z-10 w-fit max-w-full mx-auto mt-3 px-3 sm:px-4 py-1.5 rounded-lg bg-[#050814]/80 border border-[#c8aa6e]/30 overflow-hidden">
                 <p className="animate-scratch-reveal relative z-10 text-xs sm:text-sm text-slate-200 md:whitespace-nowrap">
-                  Squad up for an all-nighter of{" "}
+                  Christmas cheer, homemade food, and a night of{" "}
                   <span className="text-[#0ac8b9] font-semibold">League of Legends</span> &amp;{" "}
-                  <span className="text-[#ff2e93] font-semibold">Grand Theft Auto</span>, homemade food,
-                  and good vibes.
+                  <span className="text-[#ff2e93] font-semibold">Grand Theft Auto</span>.
                 </p>
                 <span
                   aria-hidden="true"
@@ -277,22 +287,19 @@ export default function EventDetailsStage() {
 
         <div className="flex flex-col items-center pt-2 text-slate-400 animate-bounce">
           <span className="font-hud text-xs uppercase tracking-[0.25em]">
-            Scroll to Explore 3D Map
+            Scroll to See Location
           </span>
           <ChevronDown className="w-5 h-5 mt-1 text-[#0ac8b9]" />
         </div>
       </section>
 
       {/* SECTION 2: 3D Interactive Map */}
-      <section className="min-h-[75vh] flex flex-col justify-center py-6 space-y-5">
+      <section id="mission-dropzone" className="relative min-h-[75vh] flex flex-col justify-center py-6 space-y-5">
         <div className="text-center space-y-2">
-          <p className="font-hud text-xs uppercase tracking-[0.3em] text-[#ff2e93]">
-            SUMMONER&apos;S RIFT × VICE CITY
-          </p>
-          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#f0e6d2]">
-            3D DROP ZONE MAP
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#f0e6d2] [text-shadow:0_2px_10px_#060812]">
+            LOCATION
           </h2>
-          <p className="text-sm text-slate-300">
+          <p className="text-sm text-slate-200 [text-shadow:0_1px_6px_#060812]">
             {PARTY_CONFIG.location.fullAddress}
           </p>
           <div>
@@ -308,7 +315,11 @@ export default function EventDetailsStage() {
           </div>
         </div>
 
-        <Map3DScene />
+        <div className="relative">
+          {/* Jason and Lucia poke out above the map to fill the empty space */}
+          <CrewStage />
+          <Map3DScene />
+        </div>
 
         <div className="flex flex-col items-center pt-4 text-slate-400">
           <span className="font-hud text-xs uppercase tracking-[0.25em]">

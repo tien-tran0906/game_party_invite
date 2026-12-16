@@ -36,16 +36,16 @@ export async function POST(req: NextRequest) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          username: "Gaming Night Bot",
+          username: "Christmas Party Bot",
           embeds: [
             {
               title: isAccepted
                 ? `✅ ${name} ACCEPTED the Match!`
                 : `❌ ${name} DECLINED the Match`,
-              description: `**Event:** Milind & Tien's LoL × GTA Gaming Night (Jan 9, 5:00 PM)`,
+              description: `**Event:** Milind & Tien's Christmas Party, LoL × GTA gaming theme (Jan 9, 5:00 PM)`,
               color: isAccepted ? 0x0ac8b9 : 0xef4444,
               fields: [
-                { name: "Summoner / Guest", value: name, inline: true },
+                { name: "Guest", value: name, inline: true },
                 {
                   name: "Response",
                   value: isAccepted ? "LOCKED IN" : "DECLINED",
@@ -75,9 +75,9 @@ export async function POST(req: NextRequest) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: "Gaming Night Invite <onboarding@resend.dev>",
+          from: "Christmas Party Invite <onboarding@resend.dev>",
           to: [notifyEmail],
-          subject: `[Gaming Night RSVP] ${name} ${isAccepted ? "ACCEPTED" : "DECLINED"}`,
+          subject: `[Christmas Party RSVP] ${name} ${isAccepted ? "ACCEPTED" : "DECLINED"}`,
           html: `
             <h2>${isAccepted ? "✅ Match Accepted!" : "❌ Match Declined"}</h2>
             <p><strong>Guest:</strong> ${name}</p>

@@ -14,13 +14,15 @@ export interface FoodItem {
 }
 
 export const PARTY_CONFIG = {
-  title: "GAMING NIGHT",
-  subtitle: "LEAGUE OF LEGENDS × GRAND THEFT AUTO",
+  title: "CHRISTMAS PARTY",
+  subtitle: "LOL × GTA • GAMING THEME",
   hosts: "Milind & Tien",
   dateDisplay: "Saturday, January 9th",
   timeDisplay: "5:00 PM PST",
   // Jan 9, 2027 5:00 PM PST (Lynnwood, WA)
   isoDateTime: "2027-01-09T17:00:00-08:00",
+  // Used for calendar invites. Assumed end time: 11:00 PM PST (6 hours).
+  durationHours: 6,
   location: {
     shortName: "Apt 26-203 • Lynnwood",
     fullAddress: "15001 35th Ave W, Apt 26-203, Lynnwood, WA 98087",

@@ -4,15 +4,18 @@ import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { soundEngine } from "@/lib/soundEffects";
 import { PARTY_CONFIG } from "@/lib/partyConfig";
+import { SmokeSystem, createSmokePuffCanvas } from "@/lib/smokeParticles";
 
 interface EnvelopeSceneProps {
   onOpened: () => void;
+  /** Fires the moment the rocket hits the seal. */
+  onImpact?: () => void;
 }
 
 const HEADER_TITLE = "CLASSIFIED INVITATION";
 const HEADER_SUB = PARTY_CONFIG.subtitle;
-const STAMP_LINE_1 = "MILIND × TIEN  •  GAMING NIGHT";
-const STAMP_LINE_2 = "SUMMONER'S RIFT  ×  VICE CITY";
+const STAMP_LINE_1 = "MILIND × TIEN  •  CHRISTMAS PARTY";
+const STAMP_LINE_2 = "JAN 9TH, 5PM";
 
 function createEnvelopePatternCanvas(): {
   canvas: HTMLCanvasElement;
@@ -156,7 +159,10 @@ function drawEnvelopeStamp(
   ctx.textAlign = "center";
   if (line1Count > 0) {
     ctx.save();
+    // Shrink the font if the full line would be wider than the envelope
     ctx.font = "bold 36px sans-serif";
+    const fullWidth = ctx.measureText(STAMP_LINE_1).width;
+    if (fullWidth > 800) ctx.font = `bold ${Math.floor((36 * 800) / fullWidth)}px sans-serif`;
     const goldGrad = ctx.createLinearGradient(0, 452, 0, 492);
     goldGrad.addColorStop(0, "#faf0d4");
     goldGrad.addColorStop(0.35, "#dfc388");
@@ -246,13 +252,15 @@ function createRocketSharkTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-export default function EnvelopeScene({ onOpened }: EnvelopeSceneProps) {
+export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const triggerRocketRef = useRef<(() => void) | null>(null);
   const onOpenedRef = useRef(onOpened);
+  const onImpactRef = useRef(onImpact);
   useEffect(() => {
     onOpenedRef.current = onOpened;
-  }, [onOpened]);
+    onImpactRef.current = onImpact;
+  }, [onOpened, onImpact]);
   const [phase, setPhase] = useState<"sealed" | "firing" | "exploded">("sealed");
   const [sealReady, setSealReady] = useState(false);
   const [shaking, setShaking] = useState(false);
@@ -668,48 +676,6 @@ export default function EnvelopeScene({ onOpened }: EnvelopeSceneProps) {
     rocketFlame.position.x = -1.08;
     rocketGroup.add(rocketFlame);
 
-    // Explosion Particle System
-    const particleCount = 150;
-    const partGeo = new THREE.BufferGeometry();
-    const partPositions = new Float32Array(particleCount * 3);
-    const partColors = new Float32Array(particleCount * 3);
-    const partVelocities: THREE.Vector3[] = [];
-    const palette = [
-      new THREE.Color(0xff2e93),
-      new THREE.Color(0x0ac8b9),
-      new THREE.Color(0xc8aa6e),
-      new THREE.Color(0xffffff),
-    ];
-
-    for (let i = 0; i < particleCount; i++) {
-      partPositions[i * 3] = 0;
-      partPositions[i * 3 + 1] = 0;
-      partPositions[i * 3 + 2] = 0;
-      const c = palette[i % palette.length];
-      partColors[i * 3] = c.r;
-      partColors[i * 3 + 1] = c.g;
-      partColors[i * 3 + 2] = c.b;
-      partVelocities.push(
-        new THREE.Vector3(
-          (Math.random() - 0.5) * 0.22,
-          (Math.random() - 0.5) * 0.22,
-          Math.random() * 0.18 + 0.03
-        )
-      );
-    }
-    partGeo.setAttribute("position", new THREE.BufferAttribute(partPositions, 3));
-    partGeo.setAttribute("color", new THREE.BufferAttribute(partColors, 3));
-    const partMat = new THREE.PointsMaterial({
-      size: 0.14,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
-    });
-    const explosionParticles = new THREE.Points(partGeo, partMat);
-    explosionParticles.visible = false;
-    scene.add(explosionParticles);
-
     // Shockwave ring
     const shockwave = new THREE.Mesh(
       new THREE.RingGeometry(0.2, 0.38, 40),
@@ -723,6 +689,73 @@ export default function EnvelopeScene({ onOpened }: EnvelopeSceneProps) {
     );
     shockwave.position.set(0, -0.05, 0.35);
     scene.add(shockwave);
+
+    // Realistic smoke: pooled sprites with fractal-noise puff textures
+    const smokeTextures = [0, 1, 2, 3].map((i) => {
+      const tex = new THREE.CanvasTexture(createSmokePuffCanvas(i * 7919 + 13, 128));
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    });
+    const smoke = new SmokeSystem(scene, smokeTextures, 320);
+    const smokeGrays = [0x7d8089, 0x666a73, 0x9a9da5, 0x55585f];
+    const pickGray = () => smokeGrays[Math.floor(Math.random() * smokeGrays.length)];
+    const randomSpread = (amount: number) =>
+      new THREE.Vector3(
+        (Math.random() - 0.5) * amount,
+        (Math.random() - 0.5) * amount,
+        (Math.random() - 0.5) * amount
+      );
+    const tailLocal = new THREE.Vector3(-0.95, 0, 0);
+    const prevTail = new THREE.Vector3();
+    let hasPrevTail = false;
+    let trailAccumulator = 0;
+
+    // Thick smoke screen that bursts out of the impact point and fills the view
+    const spawnSmokeScreen = (center: THREE.Vector3) => {
+      // Dense, fire-lit core that rolls outward
+      for (let i = 0; i < 70; i++) {
+        const dir = new THREE.Vector3(
+          Math.random() - 0.5,
+          Math.random() - 0.5,
+          Math.random() * 0.6
+        ).normalize();
+        smoke.spawn({
+          position: center.clone().add(randomSpread(0.5)),
+          velocity: dir.multiplyScalar(1.5 + Math.random() * 3),
+          life: 3.2 + Math.random() * 1.4,
+          startSize: 0.6 + Math.random() * 0.5,
+          endSize: 2.6 + Math.random() * 1.8,
+          opacity: 0.88,
+          drag: 2.4,
+          rise: 0.2,
+          base: pickGray(),
+          glow: Math.random() < 0.5 ? 0xffa860 : 0xff7aa8,
+          glowDecay: 3.2,
+        });
+      }
+      // Wide wall of smoke pushing out to the screen edges and toward the camera
+      for (let i = 0; i < 80; i++) {
+        const angle = (i / 80) * Math.PI * 2 + Math.random() * 0.3;
+        const velocity = new THREE.Vector3(
+          Math.cos(angle) * (3 + Math.random() * 5),
+          Math.sin(angle) * (2 + Math.random() * 3.5),
+          0.8 + Math.random() * 1.8
+        );
+        smoke.spawn({
+          position: center.clone().add(randomSpread(0.8)),
+          velocity,
+          life: 3.6 + Math.random() * 1.6,
+          startSize: 0.9 + Math.random() * 0.6,
+          endSize: 3.5 + Math.random() * 2.2,
+          opacity: 0.78,
+          drag: 1.9,
+          rise: 0.14,
+          base: pickGray(),
+          glow: 0xffb070,
+          glowDecay: 4.5,
+        });
+      }
+    };
 
     // Mouse parallax + raycasting on the 3D Jinx seal
     const raycaster = new THREE.Raycaster();
@@ -772,7 +805,6 @@ export default function EnvelopeScene({ onOpened }: EnvelopeSceneProps) {
     // Animation & 20s intro choreography state
     let animPhase: "idle" | "rocket" | "explode" = "idle";
     let rocketProgress = 0;
-    let explodeTime = 0;
     let frameId = 0;
     let lastHeaderTitle = 0;
     let lastHeaderSub = 0;
@@ -781,6 +813,10 @@ export default function EnvelopeScene({ onOpened }: EnvelopeSceneProps) {
     let sealShown = false;
     const totalStampChars = STAMP_LINE_1.length + STAMP_LINE_2.length;
     const clock = new THREE.Clock();
+    // Key click for each new letter; spaces stay silent
+    const typeClick = (ch: string | undefined) => {
+      if (ch && ch.trim()) soundEngine.playTypeKey();
+    };
 
     triggerRocketRef.current = () => {
       if (animPhase !== "idle" || !sealGroup.visible) return;
@@ -806,6 +842,7 @@ export default function EnvelopeScene({ onOpened }: EnvelopeSceneProps) {
           const t1 = Math.min((elapsed - 0.2) / 2.2, 1);
           const c1 = Math.floor(t1 * HEADER_TITLE.length);
           if (c1 !== lastHeaderTitle) {
+            if (c1 > lastHeaderTitle) typeClick(HEADER_TITLE[c1 - 1]);
             lastHeaderTitle = c1;
             setHeaderTitleCount(c1);
           }
@@ -816,6 +853,7 @@ export default function EnvelopeScene({ onOpened }: EnvelopeSceneProps) {
           const t2 = Math.min((elapsed - 2.5) / 3.0, 1);
           const c2 = Math.floor(t2 * HEADER_SUB.length);
           if (c2 !== lastHeaderSub) {
+            if (c2 > lastHeaderSub) typeClick(HEADER_SUB[c2 - 1]);
             lastHeaderSub = c2;
             setHeaderSubCount(c2);
           }
@@ -844,6 +882,7 @@ export default function EnvelopeScene({ onOpened }: EnvelopeSceneProps) {
           const textT = Math.min((elapsed - 11.8) / 5.7, 1);
           const targetChars = Math.floor(textT * totalStampChars);
           if (targetChars > lastDrawnChars) {
+            typeClick((STAMP_LINE_1 + STAMP_LINE_2)[targetChars - 1]);
             lastDrawnChars = targetChars;
             drawEnvelopeStamp(envCanvas, envBase, patternTex, targetChars);
           }
@@ -896,22 +935,48 @@ export default function EnvelopeScene({ onOpened }: EnvelopeSceneProps) {
         rocketGroup.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
         rocketFlame.scale.setScalar(0.85 + Math.random() * 0.4);
 
+        // Exhaust trail: spread puffs along the path traveled this frame so there are no gaps
+        rocketGroup.updateMatrixWorld();
+        const tail = rocketGroup.localToWorld(tailLocal.clone());
+        if (!hasPrevTail) {
+          prevTail.copy(tail);
+          hasPrevTail = true;
+        }
+        trailAccumulator += dt * 130;
+        const trailCount = Math.floor(trailAccumulator);
+        trailAccumulator -= trailCount;
+        for (let i = 0; i < trailCount; i++) {
+          const along = (i + Math.random()) / trailCount;
+          smoke.spawn({
+            position: prevTail.clone().lerp(tail, along).add(randomSpread(0.08)),
+            velocity: dir.clone().multiplyScalar(-0.8).add(randomSpread(0.6)),
+            life: 1.8 + Math.random() * 1.2,
+            startSize: 0.2 + Math.random() * 0.12,
+            endSize: 1.1 + Math.random() * 0.9,
+            opacity: 0.5 + Math.random() * 0.2,
+            drag: 1.6,
+            rise: 0.12,
+            base: pickGray(),
+            glow: 0x9dff8a,
+            glowDecay: 7,
+          });
+        }
+        prevTail.copy(tail);
+
         if (t >= 1) {
           animPhase = "explode";
-          explodeTime = 0;
           rocketGroup.visible = false;
           sealGroup.visible = false;
-          explosionParticles.visible = true;
-          partMat.opacity = 1;
           explosionLight.intensity = 18;
           (shockwave.material as THREE.MeshBasicMaterial).opacity = 0.95;
           setPhase("exploded");
           setShaking(true);
           soundEngine.playExplosion();
-          setTimeout(() => onOpenedRef.current(), 1450);
+          spawnSmokeScreen(end);
+          onImpactRef.current?.();
+          setTimeout(() => onOpenedRef.current(), 2300);
         }
       } else if (animPhase === "explode") {
-        explodeTime += dt;
 
         // Open envelope flap dramatically
         flapPivot.rotation.x = THREE.MathUtils.lerp(
@@ -937,18 +1002,9 @@ export default function EnvelopeScene({ onOpened }: EnvelopeSceneProps) {
         const swMat = shockwave.material as THREE.MeshBasicMaterial;
         swMat.opacity = Math.max(0, swMat.opacity - dt * 1.4);
 
-        // Update explosion particles
-        const posArr = partGeo.attributes.position.array as Float32Array;
-        for (let i = 0; i < particleCount; i++) {
-          posArr[i * 3] += partVelocities[i].x;
-          posArr[i * 3 + 1] += partVelocities[i].y;
-          posArr[i * 3 + 2] += partVelocities[i].z;
-          partVelocities[i].y -= 0.0025; // gravity
-        }
-        partGeo.attributes.position.needsUpdate = true;
-        partMat.opacity = Math.max(0, 1 - explodeTime * 0.85);
       }
 
+      smoke.update(dt);
       renderer.render(scene, camera);
     };
     animate();
@@ -973,6 +1029,7 @@ export default function EnvelopeScene({ onOpened }: EnvelopeSceneProps) {
       window.removeEventListener("pointermove", handlePointerMove);
       renderer.domElement.removeEventListener("pointerdown", handleCanvasPointerDown);
       window.removeEventListener("resize", handleResize);
+      smoke.dispose();
       renderer.dispose();
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);

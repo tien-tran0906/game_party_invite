@@ -5,7 +5,10 @@ import { Volume2, VolumeX, Mail, Music } from "lucide-react";
 import EnvelopeScene from "@/components/EnvelopeScene";
 import EventDetailsStage from "@/components/EventDetailsStage";
 import FoodMenuStage from "@/components/FoodMenuStage";
+import DressUpStage from "@/components/DressUpStage";
 import RsvpStage from "@/components/RsvpStage";
+import JinxGraffiti from "@/components/JinxGraffiti";
+import SmokeClearOverlay from "@/components/SmokeClearOverlay";
 import { soundEngine, MusicTrack } from "@/lib/soundEffects";
 import { PARTY_CONFIG } from "@/lib/partyConfig";
 
@@ -30,6 +33,7 @@ function calculateTimeLeft(): TimeLeft {
 export default function HomePage() {
   const [started, setStarted] = useState(false);
   const [opened, setOpened] = useState(false);
+  const [smokeActive, setSmokeActive] = useState(false);
   const [muted, setMuted] = useState(false);
   const [activeTrack, setActiveTrack] = useState<MusicTrack>("lol");
   const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(null);
@@ -221,6 +225,7 @@ export default function HomePage() {
         </div>
       ) : !opened ? (
         <EnvelopeScene
+          onImpact={() => setSmokeActive(true)}
           onOpened={() => {
             setOpened(true);
             setActiveTrack("gta");
@@ -229,12 +234,23 @@ export default function HomePage() {
       ) : (
         <div className="flex-1 flex flex-col space-y-20 sm:space-y-28 pb-16">
           <EventDetailsStage />
-          <FoodMenuStage />
-          <div ref={rsvpRef}>
+          <div className="relative">
+            <JinxGraffiti variant={0} />
+            <FoodMenuStage />
+          </div>
+          <div className="relative">
+            <JinxGraffiti variant={1} />
+            <DressUpStage />
+          </div>
+          <div ref={rsvpRef} className="relative">
+            <JinxGraffiti variant={2} />
             <RsvpStage />
           </div>
         </div>
       )}
+
+      {/* One smoke layer that lives across the page swap, so there is no gap */}
+      {smokeActive && <SmokeClearOverlay onDone={() => setSmokeActive(false)} />}
     </main>
   );
 }

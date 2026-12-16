@@ -243,3 +243,139 @@ body {
   animation: scratchStylusSweep 2.6s linear 1.5s forwards;
 }
 
+
+/* ---------- Hextech summons + match found card (RSVP) ---------- */
+@keyframes summonFade {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes summonDraw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes summonSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes summonPop {
+  0% { opacity: 0; transform: scale(0.3); }
+  70% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes summonConverge {
+  0% { opacity: 0; transform: translate(var(--sx), var(--sy)); }
+  25% { opacity: 1; }
+  100% { opacity: 0.2; transform: translate(0, 0); }
+}
+@keyframes summonCharge {
+  0% { opacity: 0; transform: scale(0.2); }
+  85% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 1; transform: scale(2.4); }
+}
+@keyframes summonCircleOut {
+  0% { opacity: 1; transform: scale(1); filter: brightness(1); }
+  30% { filter: brightness(2.2); }
+  100% { opacity: 0; transform: scale(1.7); filter: brightness(1.5); }
+}
+@keyframes summonShock {
+  0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.3); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); }
+}
+@keyframes summonFlash {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes summonCardIn {
+  0% { opacity: 0; clip-path: inset(48% -20px 48% -20px); filter: brightness(2.2); }
+  45% { opacity: 1; clip-path: inset(30% -20px 30% -20px); }
+  100% { opacity: 1; clip-path: inset(-60px -20px -20px -20px); filter: brightness(1); }
+}
+@keyframes summonRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes summonGhostIn {
+  from { opacity: 0; scale: 0.7; }
+  to { opacity: 0.25; scale: 1; }
+}
+@keyframes summonTimer {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+@keyframes summonShine {
+  0% { transform: translateX(-120%) skewX(-12deg); }
+  45%, 100% { transform: translateX(380%) skewX(-12deg); }
+}
+@keyframes summonCrystal {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.35); }
+}
+@keyframes queuePulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+/* ---------- Dress up hologram ---------- */
+@keyframes holoBeamFlicker {
+  0%, 100% { opacity: 0.85; }
+  45% { opacity: 1; }
+  47% { opacity: 0.6; }
+  49% { opacity: 1; }
+  80% { opacity: 0.9; }
+}
+
+@keyframes holoTurnIn {
+  0% { transform: rotateY(-90deg); filter: brightness(2.2); opacity: 0.4; }
+  100% { transform: rotateY(0deg); filter: brightness(1); opacity: 1; }
+}
+
+@keyframes holoTurnOut {
+  0% { transform: rotateY(0deg); filter: brightness(1); opacity: 1; }
+  100% { transform: rotateY(90deg); filter: brightness(2.2); opacity: 0.4; }
+}
+
+@keyframes holoFloatY {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes holoGlitch {
+  0%, 90%, 94%, 100% { transform: none; filter: none; }
+  91% { transform: translateX(4px) skewX(-6deg); filter: hue-rotate(60deg); }
+  92% { transform: translateX(-3px); filter: none; }
+  93% { transform: translateX(2px) scaleY(1.02); filter: hue-rotate(-40deg); }
+}
+
+@keyframes holoScan {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 8px, 0 0; }
+}
+
+@keyframes holoLabelIn {
+  0% { opacity: 0; transform: translateY(6px); letter-spacing: 0.3em; }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Jinx graffiti tags between screens: spray in, then a slow wobble */
+@keyframes jinxTagSpray {
+  0% { opacity: 0; transform: scale(1.4); filter: blur(8px); }
+  55% { opacity: 1; transform: scale(0.94); filter: blur(0); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+@keyframes jinxTagWobble {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  50% { transform: rotate(2.5deg) translateY(-3px); }
+}
+.jinx-tag-spray {
+  opacity: 0;
+  animation: jinxTagSpray 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+}
+.jinx-tag-wobble {
+  animation: jinxTagWobble 4.5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jinx-tag-spray { animation: none; opacity: 1; }
+  .jinx-tag-wobble { animation: none; }
+}

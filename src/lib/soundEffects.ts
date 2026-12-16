@@ -349,10 +349,14 @@ class SoundEngine {
     if (typeof window === "undefined" || this.rocketAudio) return;
     const audio = new Audio("/audio/jinxed-rocket-sound.mp3");
     audio.preload = "auto";
-    audio.volume = 0.9;
+    audio.volume = 1;
     audio.load();
     this.rocketAudio = audio;
   }
+
+  // Audio elements cap at volume 1, so the rocket clip goes through a gain node to play louder
+  private rocketBoosted = false;
+  private static readonly ROCKET_BOOST = 1.8;
 
   playRocketLaunch() {
     if (this._muted || typeof window === "undefined") return;
@@ -360,10 +364,25 @@ class SoundEngine {
     if (!this.rocketAudio) {
       this.preloadRocketSound();
     }
-    if (this.rocketAudio) {
-      this.rocketAudio.currentTime = 0;
-      this.rocketAudio.play().catch(() => {});
+    const audio = this.rocketAudio;
+    if (!audio) return;
+    if (!this.rocketBoosted) {
+      const ctx = this.getContext();
+      if (ctx) {
+        try {
+          const source = ctx.createMediaElementSource(audio);
+          const boost = ctx.createGain();
+          boost.gain.value = SoundEngine.ROCKET_BOOST;
+          source.connect(boost);
+          boost.connect(ctx.destination);
+          this.rocketBoosted = true;
+        } catch {
+          // Fall back to the plain element at full volume
+        }
+      }
     }
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
   }
 
   playExplosion() {
@@ -388,6 +407,61 @@ class SoundEngine {
     gain.connect(ctx.destination);
     osc.start(now);
     osc.stop(now + 0.1);
+  }
+
+  private createNoiseBuffer(ctx: AudioContext, seconds: number): AudioBuffer {
+    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    return buffer;
+  }
+
+  // Rising wind rush while the meteor falls from the sky
+  playMeteorWhoosh(durationSec = 1.2) {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.createNoiseBuffer(ctx, durationSec);
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.value = 1.4;
+    filter.frequency.setValueAtTime(300, now);
+    filter.frequency.exponentialRampToValueAtTime(2400, now + durationSec);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.32, now + durationSec * 0.92);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + durationSec);
+  }
+
+  // Minimal high tick for each letter on the envelope screen
+  private keyNoise: AudioBuffer | null = null;
+  playTypeKey() {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (!this.keyNoise) this.keyNoise = this.createNoiseBuffer(ctx, 0.02);
+    const src = ctx.createBufferSource();
+    src.buffer = this.keyNoise;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "highpass";
+    filter.frequency.value = 4500;
+    filter.Q.value = 0.9;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.007);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.02);
   }
 
   playQueuePop() {
