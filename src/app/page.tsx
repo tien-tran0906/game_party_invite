@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX, Mail, Music } from "lucide-react";
 import EnvelopeScene from "@/components/EnvelopeScene";
 import EventDetailsStage from "@/components/EventDetailsStage";
+import QuestTimelineStage from "@/components/QuestTimelineStage";
 import FoodMenuStage from "@/components/FoodMenuStage";
 import DressUpStage from "@/components/DressUpStage";
 import RsvpStage from "@/components/RsvpStage";
@@ -234,6 +235,7 @@ export default function HomePage() {
       ) : (
         <div className="flex-1 flex flex-col space-y-20 sm:space-y-28 pb-16">
           <EventDetailsStage />
+          <QuestTimelineStage />
           <div className="relative">
             <JinxGraffiti variant={0} />
             <FoodMenuStage />

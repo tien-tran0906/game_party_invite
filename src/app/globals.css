@@ -379,3 +379,23 @@ body {
   .jinx-tag-spray { animation: none; opacity: 1; }
   .jinx-tag-wobble { animation: none; }
 }
+
+/* ---------- Quest timeline reveal-on-scroll (ported from the fresco invitation) ---------- */
+.reveal-section {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-section.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-section {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

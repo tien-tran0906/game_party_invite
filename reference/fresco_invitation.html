@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Summoner's Gathering — Jan 9 | Runeterra Fresco Invitation</title>
+
+  <!-- Tailwind CSS for responsive layout & utility classes -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cinzel Decorative, Cormorant Garamond, & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Cinzel Decorative"', 'serif'],
+            serif: ['"Cormorant Garamond"', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            hextech: {
+              gold: '#C8AA6E',
+              goldLight: '#F0E6D2',
+              goldDark: '#785A28',
+              blue: '#0AC8B9',
+              blueGlow: '#00F0FF',
+              navy: '#091428',
+              obsidian: '#0A0E17',
+              parchment: '#F4EDE0',
+              plaster: '#EAE0CE',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       1. CORE VARIABLES & CUSTOMIZABLE THEME TOKENS
+       ========================================================================== */
+    :root {
+      --gold-primary: #c8aa6e;
+      --gold-bright: #f0e6d2;
+      --gold-deep: #785a28;
+      --hex-cyan: #0ac8b9;
+      --parchment-base: #f3ecdf;
+      --velvet-dark: #09111e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #0b0f19;
+      color: #2c2216;
+      font-family: 'Cormorant Garamond', serif;
+      overflow-x: hidden;
+    }
+
+    /* Prevent scrolling while the sealed envelope is closed */
+    body.envelope-locked {
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    /* ==========================================================================
+       2. PAINTERLY FRESCO TEXTURE & OIL-CANVAS FILTERS
+       ========================================================================== */
+    .fresco-paper {
+      background-color: var(--parchment-base);
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(255, 250, 240, 0.85), transparent 55%),
+        radial-gradient(circle at 80% 45%, rgba(200, 170, 110, 0.16), transparent 60%),
+        radial-gradient(circle at 50% 85%, rgba(120, 90, 40, 0.15), transparent 65%),
+        repeating-linear-gradient(45deg, rgba(139, 115, 85, 0.03) 0px, rgba(139, 115, 85, 0.03) 2px, transparent 2px, transparent 6px);
+    }
+
+    /* Subtle plaster crackle & canvas grain overlay */
+    .fresco-grain::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0.22;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.45'/%3E%3C/svg%3E");
+    }
+
+    /* Painterly artwork treatment for LoL splash art */
+    .fresco-artwork {
+      filter: contrast(1.06) saturate(1.12) sepia(0.14);
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), filter 0.5s ease;
+    }
+
+    .fresco-card:hover .fresco-artwork {
+      transform: scale(1.04);
+      filter: contrast(1.1) saturate(1.22) sepia(0.05);
+    }
+
+    /* ==========================================================================
+       3. 3D ENVELOPE OPENING STAGE (INSPIRED BY ITALIAN FRESCO VIDEO)
+       ========================================================================== */
+    #envelope-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #182338 0%, #070b14 100%);
+      perspective: 1600px;
+      transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.9s ease;
+    }
+
+    #envelope-stage.opened {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Mobile-proportioned vertical fresco envelope */
+    .envelope-wrapper {
+      position: relative;
+      width: min(92vw, 440px);
+      height: min(86vh, 760px);
+      border-radius: 18px;
+      box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.85),
+        0 0 0 2px rgba(200, 170, 110, 0.55),
+        0 0 40px rgba(10, 200, 185, 0.2);
+      overflow: hidden;
+      background: #141e30;
+      transform-style: preserve-3d;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #envelope-stage.opening .envelope-wrapper {
+      transform: scale(1.06) translateY(-10px);
+    }
+
+    /* Painted Runeterra landscape base on envelope */
+    .envelope-canvas-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to bottom, rgba(12, 22, 40, 0.35), rgba(18, 28, 46, 0.55)),
+        url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Lux_0.jpg');
+      background-size: cover;
+      background-position: center 22%;
+      filter: saturate(1.15) contrast(1.08) sepia(0.18);
+    }
+
+    /* Envelope lower pocket folds (Left, Right, Bottom) */
+    .envelope-pocket-left {
+      position: absolute;
+      inset: 0;
+      clip-path: polygon(0 18%, 54% 52%, 0 88%);
+      background:
+        linear-gradient(135deg, rgba(244, 237, 224, 0.92), rgba(218, 201, 172, 0.94)),
+        url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Jayce_0.jpg');
+      background-blend-mode: soft-light;
+      background-size: cover;
+      box-shadow: inset -6px 0 18px rgba(45, 30, 10, 0.35);
+      z-index: 3;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .envelope-pocket-right {
+      position: absolute;
+      inset: 0;
+      clip-path: polygon(100% 18%, 46% 52%, 100% 88%);
+      background:
+        linear-gradient(225deg, rgba(240, 231, 214, 0.92), rgba(210, 192, 160, 0.95)),
+        url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg');
+      background-blend-mode: soft-light;
+      background-size: cover;
+      box-shadow: inset 6px 0 18px rgba(45, 30, 10, 0.35);
+      z-index: 3;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .envelope-pocket-bottom {
+      position: absolute;
+      inset: 0;
+      clip-path: polygon(0 86%, 50% 48%, 100% 86%, 100% 100%, 0 100%);
+      background:
+        linear-gradient(to top, rgba(235, 224, 203, 0.97), rgba(247, 241, 230, 0.94));
+      border-top: 2px solid rgba(200, 170, 110, 0.7);
+      box-shadow: 0 -10px 25px rgba(25, 18, 8, 0.35);
+      z-index: 4;
+      transition: transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Top Triangular Flap with 3D fold */
+    .envelope-flap-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 55%;
+      clip-path: polygon(0 0, 100% 0, 50% 96%);
+      background:
+        linear-gradient(180deg, rgba(16, 28, 48, 0.25) 0%, rgba(244, 237, 224, 0.88) 95%),
+        url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Lux_0.jpg');
+      background-size: cover;
+      background-position: center top;
+      transform-origin: top center;
+      transform: rotateX(0deg);
+      transition: transform 0.95s cubic-bezier(0.34, 1.36, 0.64, 1), filter 0.8s ease;
+      z-index: 6;
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.45));
+    }
+
+    /* Gold filigree border along flap */
+    .envelope-flap-top::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      clip-path: polygon(0 0, 100% 0, 50% 96%, 50% 93%, 97% 0, 3% 0, 50% 93%, 50% 96%);
+      background: linear-gradient(90deg, #785a28, #f0e6d2, #c8aa6e, #785a28);
+    }
+
+    #envelope-stage.opening .envelope-flap-top {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    #envelope-stage.opening .envelope-pocket-bottom {
+      transform: translateY(35%);
+    }
+
+    #envelope-stage.opening .envelope-pocket-left {
+      transform: translateX(-28%);
+    }
+
+    #envelope-stage.opening .envelope-pocket-right {
+      transform: translateX(28%);
+    }
+
+    /* Silk Ribbon across the envelope (echoing the white/ivory ribbon in the video) */
+    .silk-ribbon-v {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 26px;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #dcd2be 0%, #ffffff 35%, #f5efe2 65%, #c7b89b 100%);
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.35);
+      z-index: 7;
+      transition: opacity 0.45s ease, transform 0.6s ease;
+    }
+
+    .silk-ribbon-h {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 26px;
+      transform: translateY(-50%);
+      background: linear-gradient(180deg, #dcd2be 0%, #ffffff 35%, #f5efe2 65%, #c7b89b 100%);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+      z-index: 7;
+      transition: opacity 0.45s ease, transform 0.6s ease;
+    }
+
+    #envelope-stage.opening .silk-ribbon-v,
+    #envelope-stage.opening .silk-ribbon-h {
+      opacity: 0;
+      transform: scale(1.15);
+    }
+
+    /* Hextech Wax Seal Button */
+    .hextech-seal-btn {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 10;
+      width: 112px;
+      height: 112px;
+      border-radius: 9999px;
+      border: 3px solid #f0e6d2;
+      background: radial-gradient(circle at 32% 30%, #24e5d5 0%, #096f78 48%, #091428 100%);
+      box-shadow:
+        0 0 0 6px rgba(200, 170, 110, 0.45),
+        0 12px 30px rgba(0, 0, 0, 0.65),
+        0 0 32px rgba(10, 200, 185, 0.85);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease, opacity 0.4s ease;
+      animation: sealPulse 2.6s infinite ease-in-out;
+    }
+
+    .hextech-seal-btn:hover {
+      transform: translate(-50%, -50%) scale(1.08);
+      box-shadow:
+        0 0 0 8px rgba(240, 230, 210, 0.65),
+        0 16px 36px rgba(0, 0, 0, 0.75),
+        0 0 48px rgba(0, 240, 255, 1);
+    }
+
+    #envelope-stage.opening .hextech-seal-btn {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1.5);
+      pointer-events: none;
+    }
+
+    @keyframes sealPulse {
+      0%, 100% {
+        box-shadow:
+          0 0 0 5px rgba(200, 170, 110, 0.4),
+          0 12px 30px rgba(0, 0, 0, 0.65),
+          0 0 24px rgba(10, 200, 185, 0.7);
+      }
+      50% {
+        box-shadow:
+          0 0 0 10px rgba(200, 170, 110, 0.65),
+          0 14px 34px rgba(0, 0, 0, 0.75),
+          0 0 45px rgba(0, 240, 255, 1);
+      }
+    }
+
+    /* ==========================================================================
+       4. ORNATE RENAISSANCE & HEXTECH FRAMES
+       ========================================================================== */
+    .ornate-border {
+      border: 1.5px solid rgba(120, 90, 40, 0.45);
+      box-shadow:
+        inset 0 0 0 4px rgba(244, 237, 224, 0.85),
+        inset 0 0 0 5px rgba(200, 170, 110, 0.55),
+        0 18px 40px -15px rgba(34, 24, 12, 0.22);
+    }
+
+    .gold-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, #c8aa6e 30%, #785a28 50%, #c8aa6e 70%, transparent);
+    }
+
+    /* Audio Equalizer Bars */
+    .eq-bar {
+      width: 3px;
+      background: #0ac8b9;
+      border-radius: 2px;
+      transition: height 0.2s ease;
+    }
+    .playing .eq-bar:nth-child(1) { animation: eq 0.7s infinite ease-in-out alternate; }
+    .playing .eq-bar:nth-child(2) { animation: eq 0.5s infinite ease-in-out alternate 0.2s; }
+    .playing .eq-bar:nth-child(3) { animation: eq 0.8s infinite ease-in-out alternate 0.1s; }
+    .playing .eq-bar:nth-child(4) { animation: eq 0.6s infinite ease-in-out alternate 0.3s; }
+
+    @keyframes eq {
+      0% { height: 4px; }
+      100% { height: 16px; }
+    }
+
+    /* Reveal on Scroll Animation */
+    .reveal-section {
+      opacity: 0;
+      transform: translateY(26px);
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-section.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+
+<body class="envelope-locked fresco-grain selection:bg-hextech-gold selection:text-hextech-navy">
+
+  <!-- ========================================================================
+       FLOATING AUDIO & VS CODE / HOST CONTROLS (TOP RIGHT, LIKE REFERENCE VIDEO)
+       ======================================================================== -->
+  <div class="fixed top-4 right-4 z-50 flex items-center gap-2">
+    <!-- Custom MP3 Loader Button (Optional: Lets user load any local League MP3 in VS Code/Browser) -->
+    <label for="custom-audio-input" title="Load Custom MP3 Track"
+      class="cursor-pointer backdrop-blur-md bg-hextech-navy/80 hover:bg-hextech-navy text-hextech-goldLight border border-hextech-gold/50 px-3 py-2 rounded-full text-xs font-sans font-medium flex items-center gap-1.5 shadow-lg transition">
+      <svg class="w-3.5 h-3.5 text-hextech-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+      </svg>
+      <span class="hidden sm:inline">Custom MP3</span>
+    </label>
+    <input id="custom-audio-input" type="file" accept="audio/*" class="hidden" />
+
+    <!-- Sound / Orchestral Score Toggle Pill -->
+    <button id="audio-toggle-btn" type="button" aria-label="Toggle Orchestral Score"
+      class="backdrop-blur-md bg-hextech-navy/85 hover:bg-hextech-navy text-hextech-goldLight border border-hextech-gold/60 px-3.5 py-2 rounded-full text-xs font-sans font-semibold flex items-center gap-2 shadow-xl transition">
+      <div id="eq-container" class="flex items-end gap-0.5 h-4">
+        <span class="eq-bar h-1.5"></span>
+        <span class="eq-bar h-3"></span>
+        <span class="eq-bar h-2"></span>
+        <span class="eq-bar h-1"></span>
+      </div>
+      <span id="audio-status-text">Sound Off</span>
+    </button>
+  </div>
+
+  <!-- Optional HTML5 Audio element if user selects a local MP3 file or sets a custom path in VS Code -->
+  <!-- VS CODE TIP: To use your own copyright-free MP3 file automatically, put 'league-theme.mp3' in the same folder and set src="league-theme.mp3" below -->
+  <audio id="bg-mp3-player" loop preload="auto"></audio>
+
+  <!-- ========================================================================
+       ACT I: THE SEALED RUNETERRA FRESCO ENVELOPE (OPENING ANIMATION)
+       ======================================================================== -->
+  <div id="envelope-stage" role="dialog" aria-modal="true" aria-label="Sealed Party Invitation">
+    <div class="envelope-wrapper">
+      <!-- Painted Citadel / Demacia Fresco Background -->
+      <div class="envelope-canvas-bg"></div>
+
+      <!-- Top Gold Crest Stamp -->
+      <div class="absolute top-6 inset-x-0 z-10 text-center pointer-events-none px-4">
+        <p class="font-sans text-[10px] tracking-[0.35em] uppercase text-hextech-goldLight/90 drop-shadow">
+          By Royal Decree of the Rift
+        </p>
+        <h2 class="font-display text-lg sm:text-xl text-white tracking-wider mt-1 drop-shadow-md">
+          Summoner’s Gathering
+        </h2>
+      </div>
+
+      <!-- Envelope Folds -->
+      <div class="envelope-flap-top"></div>
+      <div class="envelope-pocket-left"></div>
+      <div class="envelope-pocket-right"></div>
+      <div class="envelope-pocket-bottom flex flex-col justify-end items-center pb-7 px-6 text-center">
+        <p class="font-serif italic text-stone-700 text-base sm:text-lg">
+          “An Evening of Legends, Lore &amp; Cosplay”
+        </p>
+        <p class="font-sans text-[11px] tracking-[0.25em] uppercase text-hextech-goldDark font-semibold mt-1">
+          January 9 • 5:00 PM
+        </p>
+      </div>
+
+      <!-- Silk Cross Ribbon -->
+      <div class="silk-ribbon-v"></div>
+      <div class="silk-ribbon-h"></div>
+
+      <!-- Center Glowing Hextech Seal Button -->
+      <button id="unseal-btn" type="button" class="hextech-seal-btn group" aria-label="Tap to Unseal Invitation">
+        <!-- Geometric Hextech Rune SVG -->
+        <svg class="w-9 h-9 text-hextech-goldLight group-hover:rotate-45 transition-transform duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />
+          <polygon points="12 6 17 9 17 15 12 18 7 15 7 9 12 6" />
+          <circle cx="12" cy="12" r="1.8" fill="currentColor" />
+        </svg>
+        <span class="font-sans text-[9px] font-bold tracking-[0.22em] uppercase text-white mt-1.5">
+          Tap to Open
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       ACT II: THE UNFOLDED FRESCO INVITATION (SCROLLABLE EXPERIENCE)
+       ======================================================================== -->
+  <main id="invitation-content" class="min-h-screen fresco-paper relative">
+
+    <!-- 1. HERO SECTION: PAINTED RUNETERRA SKYLINE & CALLIGRAPHY HEADER -->
+    <header class="relative w-full overflow-hidden">
+      <!-- Painted Citadel / Piltover & Demacia Fresco Banner -->
+      <div class="relative h-[58vh] sm:h-[66vh] w-full overflow-hidden">
+        <img
+          src="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Lux_0.jpg"
+          onerror="this.src='https://placehold.co/1200x800/1b2838/c8aa6e?text=Runeterra+Fresco'"
+          alt="Painted Runeterra Citadel Fresco"
+          class="w-full h-full object-cover object-top fresco-artwork scale-105"
+        />
+        <!-- Soft painterly vignette blending directly into the parchment canvas below -->
+        <div class="absolute inset-0 bg-gradient-to-b from-hextech-navy/45 via-transparent to-[#f3ecdf]"></div>
+
+        <!-- Floating Replay Envelope Button -->
+        <button id="replay-envelope-btn" type="button"
+          class="absolute top-4 left-4 z-30 backdrop-blur-md bg-hextech-navy/75 hover:bg-hextech-navy text-hextech-goldLight border border-hextech-gold/50 px-3 py-1.5 rounded-full text-xs font-sans flex items-center gap-1.5 shadow-md transition">
+          <span>↺ Replay Seal</span>
+        </button>
+
+        <!-- Hero Title Overlay -->
+        <div class="absolute inset-x-0 bottom-6 sm:bottom-10 text-center px-4">
+          <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-hextech-parchment/90 border border-hextech-gold/60 shadow-sm mb-3">
+            <span class="w-2 h-2 rounded-full bg-hextech-blue animate-ping"></span>
+            <span class="font-sans text-[11px] font-bold tracking-[0.28em] uppercase text-hextech-goldDark">
+              You Are Summoned
+            </span>
+          </div>
+          <h1 class="font-display text-3xl sm:text-5xl md:text-6xl font-bold text-stone-900 tracking-wide drop-shadow-[0_2px_10px_rgba(243,236,223,0.95)]">
+            A Night in Runeterra
+          </h1>
+          <p class="font-serif italic text-lg sm:text-2xl text-stone-800 mt-1">
+            League of Legends &amp; Video Game Cosplay House Party
+          </p>
+        </div>
+      </div>
+
+      <!-- Core Event Details Parchment Card -->
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 -mt-2 relative z-10">
+        <div class="ornate-border bg-[#f9f4ea]/95 rounded-2xl p-6 sm:p-10 text-center">
+          <p class="font-sans text-xs tracking-[0.3em] uppercase text-hextech-goldDark font-bold">
+            The Grand Gathering
+          </p>
+
+          <div class="my-5 flex flex-col sm:flex-row items-center justify-center gap-6 sm:gap-10">
+            <!-- Date -->
+            <div>
+              <span class="block font-sans text-[11px] uppercase tracking-[0.25em] text-stone-500">Date</span>
+              <span class="font-display text-2xl sm:text-3xl font-bold text-stone-900">January 9</span>
+            </div>
+
+            <div class="hidden sm:block w-px h-12 bg-hextech-gold/50"></div>
+
+            <!-- Time -->
+            <div>
+              <span class="block font-sans text-[11px] uppercase tracking-[0.25em] text-stone-500">Gates Open</span>
+              <span class="font-display text-2xl sm:text-3xl font-bold text-stone-900">5:00 PM</span>
+            </div>
+
+            <div class="hidden sm:block w-px h-12 bg-hextech-gold/50"></div>
+
+            <!-- Location -->
+            <div>
+              <span class="block font-sans text-[11px] uppercase tracking-[0.25em] text-stone-500">Sanctum</span>
+              <span id="party-address-display" class="font-serif text-xl sm:text-2xl font-bold text-stone-900">
+                Secret Citadel (Address TBA)
+              </span>
+            </div>
+          </div>
+
+          <div class="gold-divider my-5"></div>
+
+          <p class="font-serif text-lg sm:text-xl text-stone-700 leading-relaxed max-w-xl mx-auto">
+            Step out of the queue and into the tavern. Join fellow summoners and gamers for an unforgettable evening of lore, trivia, elixirs, and legendary attire.
+          </p>
+
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <a href="#rsvp-section"
+              class="px-7 py-3 rounded-full bg-hextech-navy hover:bg-slate-800 text-hextech-goldLight font-sans text-xs font-bold tracking-[0.22em] uppercase border border-hextech-gold shadow-lg transition transform hover:-translate-y-0.5">
+              Claim Your Seat (RSVP)
+            </a>
+            <a href="#quest-timeline"
+              class="px-6 py-3 rounded-full bg-transparent hover:bg-hextech-gold/15 text-stone-900 font-sans text-xs font-bold tracking-[0.2em] uppercase border border-hextech-goldDark/50 transition">
+              View Quest Log
+            </a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. ORNATE FRESCO COUNTDOWN SECTION (MATCHING VIDEO'S FLORAL/GOLD FRAME) -->
+    <section class="reveal-section max-w-3xl mx-auto px-4 sm:px-6 mt-14 sm:mt-20">
+      <div class="relative rounded-2xl overflow-hidden ornate-border bg-[#f7f1e5] p-7 sm:p-12 text-center">
+        <!-- Decorative Top & Bottom Floral/Rune Corner Accents -->
+        <div class="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-transparent via-hextech-gold to-transparent opacity-70"></div>
+
+        <p class="font-sans text-xs tracking-[0.3em] uppercase text-hextech-goldDark font-bold">
+          Countdown to Queue Pop
+        </p>
+        <h2 class="font-display text-2xl sm:text-3xl text-stone-900 mt-1">
+          January 9 • 5:00 PM
+        </h2>
+
+        <!-- Live Countdown Numbers -->
+        <div class="grid grid-cols-4 gap-2 sm:gap-6 max-w-lg mx-auto mt-7">
+          <div class="bg-white/75 border border-hextech-gold/40 rounded-xl py-4 px-2 shadow-sm">
+            <span id="cd-days" class="block font-display text-2xl sm:text-4xl font-bold text-stone-900">00</span>
+            <span class="font-sans text-[10px] sm:text-xs uppercase tracking-[0.2em] text-stone-500 mt-1 block">Days</span>
+          </div>
+          <div class="bg-white/75 border border-hextech-gold/40 rounded-xl py-4 px-2 shadow-sm">
+            <span id="cd-hours" class="block font-display text-2xl sm:text-4xl font-bold text-stone-900">00</span>
+            <span class="font-sans text-[10px] sm:text-xs uppercase tracking-[0.2em] text-stone-500 mt-1 block">Hours</span>
+          </div>
+          <div class="bg-white/75 border border-hextech-gold/40 rounded-xl py-4 px-2 shadow-sm">
+            <span id="cd-mins" class="block font-display text-2xl sm:text-4xl font-bold text-stone-900">00</span>
+            <span class="font-sans text-[10px] sm:text-xs uppercase tracking-[0.2em] text-stone-500 mt-1 block">Mins</span>
+          </div>
+          <div class="bg-white/75 border border-hextech-gold/40 rounded-xl py-4 px-2 shadow-sm">
+            <span id="cd-secs" class="block font-display text-2xl sm:text-4xl font-bold text-hextech-goldDark">00</span>
+            <span class="font-sans text-[10px] sm:text-xs uppercase tracking-[0.2em] text-stone-500 mt-1 block">Secs</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. DRESS CODE & CHAMPION / GAME CHARACTER INSPIRATION GALLERY -->
+    <section class="reveal-section max-w-4xl mx-auto px-4 sm:px-6 mt-16 sm:mt-24">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <span class="font-sans text-xs font-bold tracking-[0.3em] uppercase text-hextech-goldDark">
+          The Only Requirement
+        </span>
+        <h2 class="font-display text-3xl sm:text-4xl text-stone-900 mt-1">
+          Dress Your Best — Champion &amp; Gamer Attire
+        </h2>
+        <div class="gold-divider w-48 mx-auto my-4"></div>
+        <p class="font-serif text-lg sm:text-xl text-stone-700 leading-relaxed">
+          Arrive as your favorite <strong>League of Legends champion</strong> or iconic <strong>video game character</strong>! Full cosplay, closet-cosplay, or dapper Runeterra formalwear—bring your main to life.
+        </p>
+      </div>
+
+      <!-- Publicly Available League of Legends Official Splash Art Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <!-- Card 1: Ahri -->
+        <article class="fresco-card ornate-border rounded-2xl overflow-hidden bg-[#f9f4ea] flex flex-col">
+          <div class="relative h-52 overflow-hidden">
+            <img
+              src="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg"
+              onerror="this.src='https://placehold.co/600x400/2a1f3d/f0e6d2?text=Ionian+Mystic'"
+              alt="Ahri — The Nine-Tailed Fox"
+              class="w-full h-full object-cover fresco-artwork"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-stone-900/75 via-transparent to-transparent"></div>
+            <span class="absolute bottom-3 left-3 font-display text-sm text-hextech-goldLight tracking-wider">
+              Ionian Elegance
+            </span>
+          </div>
+          <div class="p-5 flex-1">
+            <h3 class="font-display text-lg font-bold text-stone-900">Arcane &amp; Mythic</h3>
+            <p class="font-serif text-base text-stone-700 mt-1">
+              Channel Spirit Blossom Ahri, Star Guardians, or mystical mages with flowing silhouettes and gold accents.
+            </p>
+          </div>
+        </article>
+
+        <!-- Card 2: Jayce / Piltover -->
+        <article class="fresco-card ornate-border rounded-2xl overflow-hidden bg-[#f9f4ea] flex flex-col">
+          <div class="relative h-52 overflow-hidden">
+            <img
+              src="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Jayce_0.jpg"
+              onerror="this.src='https://placehold.co/600x400/1b2838/c8aa6e?text=Piltover+Finery'"
+              alt="Jayce — Defender of Tomorrow"
+              class="w-full h-full object-cover fresco-artwork"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-stone-900/75 via-transparent to-transparent"></div>
+            <span class="absolute bottom-3 left-3 font-display text-sm text-hextech-goldLight tracking-wider">
+              Piltover Couture
+            </span>
+          </div>
+          <div class="p-5 flex-1">
+            <h3 class="font-display text-lg font-bold text-stone-900">Hextech &amp; Dapper</h3>
+            <p class="font-serif text-base text-stone-700 mt-1">
+              Tailored waistcoats, brass accessories, and sharp coats inspired by Jayce, Caitlyn, or Viktor.
+            </p>
+          </div>
+        </article>
+
+        <!-- Card 3: Jinx & Vi / Zaun & Cross-Game -->
+        <article class="fresco-card ornate-border rounded-2xl overflow-hidden bg-[#f9f4ea] flex flex-col">
+          <div class="relative h-52 overflow-hidden">
+            <img
+              src="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Jinx_0.jpg"
+              onerror="this.src='https://placehold.co/600x400/1f2937/0ac8b9?text=Zaun+Rebels'"
+              alt="Jinx — The Loose Cannon"
+              class="w-full h-full object-cover fresco-artwork"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-stone-900/75 via-transparent to-transparent"></div>
+            <span class="absolute bottom-3 left-3 font-display text-sm text-hextech-goldLight tracking-wider">
+              All-Universe Heroes
+            </span>
+          </div>
+          <div class="p-5 flex-1">
+            <h3 class="font-display text-lg font-bold text-stone-900">Your Favorite Game</h3>
+            <p class="font-serif text-base text-stone-700 mt-1">
+              From Zaun rebels like Jinx &amp; Ekko to Elden Ring, Zelda, Valorant, or Cyberpunk—any game universe is welcome!
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. CREATIVE TIMELINE OF EVENTS ("THE QUEST LOG") -->
+    <section id="quest-timeline" class="reveal-section max-w-3xl mx-auto px-4 sm:px-6 mt-16 sm:mt-24">
+      <div class="text-center mb-10">
+        <span class="font-sans text-xs font-bold tracking-[0.3em] uppercase text-hextech-goldDark">
+          Chronicle of the Evening
+        </span>
+        <h2 class="font-display text-3xl sm:text-4xl text-stone-900 mt-1">
+          The Quest Timeline
+        </h2>
+        <div class="gold-divider w-48 mx-auto my-4"></div>
+      </div>
+
+      <!-- Vertical Ornate Timeline -->
+      <div class="relative pl-8 sm:pl-12 border-l-2 border-hextech-gold/60 space-y-8">
+
+        <!-- Quest 1: 5:00 - 7:00 PM -->
+        <div class="relative ornate-border bg-[#f9f4ea]/95 rounded-2xl p-6 shadow-sm">
+          <!-- Hextech Diamond Node -->
+          <span class="absolute -left-[41px] sm:-left-[57px] top-7 w-4 h-4 rotate-45 bg-hextech-blue border-2 border-hextech-navy shadow-[0_0_12px_#0ac8b9]"></span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-3 py-1 rounded-full bg-hextech-navy text-hextech-goldLight font-sans text-xs font-bold tracking-wider">
+              5:00 PM – 7:00 PM
+            </span>
+            <span class="font-sans text-[11px] uppercase tracking-[0.2em] text-hextech-goldDark font-semibold">
+              Phase I • Spawn &amp; Buffs
+            </span>
+          </div>
+          <h3 class="font-display text-xl sm:text-2xl font-bold text-stone-900 mt-3">
+            Gathering, Welcome Drinks &amp; Appetizers
+          </h3>
+          <p class="font-serif text-lg text-stone-700 mt-1.5 leading-relaxed">
+            Arrive in character, claim your Summoner name badge, sip signature Hextech elixirs &amp; potions, and enjoy tavern appetizers while mingling with the squad.
+          </p>
+        </div>
+
+        <!-- Quest 2: 7:00 - 8:00 PM -->
+        <div class="relative ornate-border bg-[#f9f4ea]/95 rounded-2xl p-6 shadow-sm">
+          <span class="absolute -left-[41px] sm:-left-[57px] top-7 w-4 h-4 rotate-45 bg-hextech-gold border-2 border-hextech-navy"></span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-3 py-1 rounded-full bg-hextech-navy text-hextech-goldLight font-sans text-xs font-bold tracking-wider">
+              7:00 PM – 8:00 PM
+            </span>
+            <span class="font-sans text-[11px] uppercase tracking-[0.2em] text-hextech-goldDark font-semibold">
+              Phase II • Ranked Arena
+            </span>
+          </div>
+          <h3 class="font-display text-xl sm:text-2xl font-bold text-stone-900 mt-3">
+            Video Game Trivia &amp; Mystery Party Games
+          </h3>
+          <p class="font-serif text-lg text-stone-700 mt-1.5 leading-relaxed">
+            Test your knowledge of League lore, iconic soundtracks, and classic gaming history in team trivia, followed by surprise mini-games for bragging rights.
+          </p>
+        </div>
+
+        <!-- Quest 3: 8:00 - 9:00 PM -->
+        <div class="relative ornate-border bg-[#f9f4ea]/95 rounded-2xl p-6 shadow-sm">
+          <span class="absolute -left-[41px] sm:-left-[57px] top-7 w-4 h-4 rotate-45 bg-hextech-gold border-2 border-hextech-navy"></span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-3 py-1 rounded-full bg-hextech-navy text-hextech-goldLight font-sans text-xs font-bold tracking-wider">
+              8:00 PM – 9:00 PM
+            </span>
+            <span class="font-sans text-[11px] uppercase tracking-[0.2em] text-hextech-goldDark font-semibold">
+              Phase III • Baron Feast
+            </span>
+          </div>
+          <h3 class="font-display text-xl sm:text-2xl font-bold text-stone-900 mt-3">
+            The Grand Summoner’s Dinner
+          </h3>
+          <p class="font-serif text-lg text-stone-700 mt-1.5 leading-relaxed">
+            Refill your health and mana bars with a hearty banquet feast served fresh for all champions at the table.
+          </p>
+        </div>
+
+        <!-- Quest 4: 9:00 - 10:00 PM+ -->
+        <div class="relative ornate-border bg-[#f9f4ea]/95 rounded-2xl p-6 shadow-sm">
+          <span class="absolute -left-[41px] sm:-left-[57px] top-7 w-4 h-4 rotate-45 bg-hextech-blue border-2 border-hextech-navy shadow-[0_0_12px_#0ac8b9]"></span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="px-3 py-1 rounded-full bg-hextech-navy text-hextech-goldLight font-sans text-xs font-bold tracking-wider">
+              9:00 PM – 10:00 PM+
+            </span>
+            <span class="font-sans text-[11px] uppercase tracking-[0.2em] text-hextech-goldDark font-semibold">
+              Phase IV • Overtime
+            </span>
+          </div>
+          <h3 class="font-display text-xl sm:text-2xl font-bold text-stone-900 mt-3">
+            Relax &amp; Chill — Or Nexus Afterparty
+          </h3>
+          <p class="font-serif text-lg text-stone-700 mt-1.5 leading-relaxed">
+            Wind down by the hearth with chill beats and conversations—or stay locked in as the night evolves into an afterparty.
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 5. DARK VELVET & HEXTECH GOLD RSVP SECTION (ECHOING VIDEO'S DARK ENDING CARD) -->
+    <section id="rsvp-section" class="reveal-section mt-20 sm:mt-28 bg-hextech-obsidian text-hextech-goldLight relative overflow-hidden pt-16 pb-24 px-4 sm:px-6 border-t-2 border-hextech-gold/60">
+      <!-- Subtle painted Ekko/Arcane backdrop texture -->
+      <div class="absolute inset-0 opacity-15 pointer-events-none">
+        <img
+          src="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ekko_0.jpg"
+          alt=""
+          class="w-full h-full object-cover"
+        />
+      </div>
+      <div class="absolute inset-0 bg-gradient-to-b from-hextech-obsidian via-hextech-navy/90 to-hextech-obsidian pointer-events-none"></div>
+
+      <div class="relative z-10 max-w-2xl mx-auto">
+        <div class="text-center mb-10">
+          <span class="font-sans text-xs font-bold tracking-[0.35em] uppercase text-hextech-blue">
+            Lock In Your Champion
+          </span>
+          <h2 class="font-display text-3xl sm:text-5xl text-white mt-2">
+            Summoner RSVP
+          </h2>
+          <p class="font-serif italic text-lg sm:text-xl text-hextech-goldLight/85 mt-2">
+            Enter your Gamer Tag so everyone knows what to call you throughout the night, and let us know if you’re bringing a +1!
+          </p>
+        </div>
+
+        <!-- RSVP Form Card -->
+        <form id="rsvp-form" class="rounded-2xl border border-hextech-gold/50 bg-hextech-navy/85 backdrop-blur-md p-6 sm:p-10 shadow-2xl space-y-6">
+
+          <!-- Attendance Choice -->
+          <div>
+            <label class="block font-sans text-xs font-bold uppercase tracking-[0.2em] text-hextech-gold mb-2">
+              Will You Answer the Call?
+            </label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="cursor-pointer">
+                <input type="radio" name="attendance" value="Accepted — Ready to Queue" checked class="peer sr-only" />
+                <div class="p-3.5 rounded-xl border border-hextech-gold/30 bg-hextech-obsidian/70 text-center peer-checked:border-hextech-blue peer-checked:bg-hextech-blue/15 peer-checked:text-white transition">
+                  <span class="block font-display text-sm sm:text-base font-bold">Accepts Quest</span>
+                  <span class="block font-sans text-[11px] text-slate-400 mt-0.5">I will be there!</span>
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="attendance" value="Declined — AFK" class="peer sr-only" />
+                <div class="p-3.5 rounded-xl border border-hextech-gold/30 bg-hextech-obsidian/70 text-center peer-checked:border-rose-400 peer-checked:bg-rose-500/15 peer-checked:text-white transition">
+                  <span class="block font-display text-sm sm:text-base font-bold">AFK / Cannot Attend</span>
+                  <span class="block font-sans text-[11px] text-slate-400 mt-0.5">Send regards</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Real Name & Nighttime Gamer Tag -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="guest-name" class="block font-sans text-xs font-bold uppercase tracking-[0.18em] text-hextech-gold mb-1.5">
+                Your Name *
+              </label>
+              <input id="guest-name" type="text" required placeholder="e.g., Alex Rivera"
+                class="w-full px-4 py-3 rounded-xl bg-hextech-obsidian/90 border border-hextech-gold/40 text-white placeholder-slate-500 font-sans text-sm focus:outline-none focus:border-hextech-blue" />
+            </div>
+
+            <div>
+              <label for="gamer-tag" class="block font-sans text-xs font-bold uppercase tracking-[0.18em] text-hextech-blue mb-1.5">
+                Gamer Tag (Night Alias) *
+              </label>
+              <input id="gamer-tag" type="text" required placeholder="e.g., ShadowFaker#NA1"
+                class="w-full px-4 py-3 rounded-xl bg-hextech-obsidian/90 border border-hextech-blue/50 text-white placeholder-slate-500 font-sans text-sm focus:outline-none focus:border-hextech-blue" />
+            </div>
+          </div>
+
+          <!-- Cosplay / Character Selection -->
+          <div>
+            <label for="guest-cosplay" class="block font-sans text-xs font-bold uppercase tracking-[0.18em] text-hextech-gold mb-1.5">
+              Character / Cosplay You’re Dressing As
+            </label>
+            <input id="guest-cosplay" type="text" placeholder="e.g., Arcane Vi, Ahri, Link, or Surprise!"
+              class="w-full px-4 py-3 rounded-xl bg-hextech-obsidian/90 border border-hextech-gold/40 text-white placeholder-slate-500 font-sans text-sm focus:outline-none focus:border-hextech-blue" />
+          </div>
+
+          <!-- Plus One (+1) Toggle -->
+          <div class="pt-2 border-t border-hextech-gold/25">
+            <label class="flex items-center justify-between cursor-pointer select-none">
+              <div>
+                <span class="block font-sans text-sm font-bold text-white">Bringing a Duo Partner (+1)?</span>
+                <span class="block font-sans text-xs text-slate-400">Add your +1’s name, gamer tag &amp; character</span>
+              </div>
+              <input id="plus-one-toggle" type="checkbox" class="sr-only peer" />
+              <div class="w-12 h-6 bg-slate-700 rounded-full peer peer-checked:bg-hextech-blue relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:w-5 after:h-5 after:rounded-full after:transition-all peer-checked:after:translate-x-6"></div>
+            </label>
+
+            <!-- Collapsible +1 Fields -->
+            <div id="plus-one-fields" class="hidden mt-4 p-4 rounded-xl bg-hextech-obsidian/75 border border-hextech-blue/30 space-y-4">
+              <p class="font-sans text-xs font-bold uppercase tracking-[0.2em] text-hextech-blue">
+                Duo Partner (+1) Details
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="plus-one-name" class="block font-sans text-xs font-semibold text-hextech-goldLight mb-1">
+                    +1 Name
+                  </label>
+                  <input id="plus-one-name" type="text" placeholder="Partner's name"
+                    class="w-full px-3.5 py-2.5 rounded-lg bg-hextech-navy border border-hextech-gold/35 text-white placeholder-slate-500 font-sans text-sm focus:outline-none focus:border-hextech-blue" />
+                </div>
+                <div>
+                  <label for="plus-one-tag" class="block font-sans text-xs font-semibold text-hextech-blue mb-1">
+                    +1 Gamer Tag (Night Alias)
+                  </label>
+                  <input id="plus-one-tag" type="text" placeholder="Partner's Gamer Tag"
+                    class="w-full px-3.5 py-2.5 rounded-lg bg-hextech-navy border border-hextech-blue/40 text-white placeholder-slate-500 font-sans text-sm focus:outline-none focus:border-hextech-blue" />
+                </div>
+              </div>
+              <div>
+                <label for="plus-one-cosplay" class="block font-sans text-xs font-semibold text-hextech-goldLight mb-1">
+                  +1 Character / Cosplay
+                </label>
+                <input id="plus-one-cosplay" type="text" placeholder="e.g., Caitlyn, Jinx, Mario..."
+                  class="w-full px-3.5 py-2.5 rounded-lg bg-hextech-navy border border-hextech-gold/35 text-white placeholder-slate-500 font-sans text-sm focus:outline-none focus:border-hextech-blue" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Notes / Dietary Restrictions -->
+          <div>
+            <label for="guest-notes" class="block font-sans text-xs font-bold uppercase tracking-[0.18em] text-hextech-gold mb-1.5">
+              Dietary Notes or Song / Trivia Requests
+            </label>
+            <textarea id="guest-notes" rows="2" placeholder="Any allergies, drink preferences, or hype tracks?"
+              class="w-full px-4 py-2.5 rounded-xl bg-hextech-obsidian/90 border border-hextech-gold/40 text-white placeholder-slate-500 font-sans text-sm focus:outline-none focus:border-hextech-blue"></textarea>
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit"
+            class="w-full py-4 rounded-xl bg-gradient-to-r from-hextech-goldDark via-hextech-gold to-hextech-goldDark hover:brightness-110 text-hextech-obsidian font-display text-base sm:text-lg font-bold tracking-wider uppercase shadow-[0_0_25px_rgba(200,170,110,0.4)] transition transform active:scale-[0.99]">
+            Lock In &amp; Generate Summoner Pass
+          </button>
+        </form>
+
+        <!-- Confirmed Summoner Pass (Shown after RSVP Submission) -->
+        <div id="rsvp-confirmation-card" class="hidden mt-8 rounded-2xl border-2 border-hextech-blue bg-gradient-to-br from-hextech-navy via-[#0e1e38] to-hextech-obsidian p-6 sm:p-8 shadow-[0_0_40px_rgba(10,200,185,0.25)]">
+          <div class="flex items-center justify-between border-b border-hextech-gold/30 pb-4">
+            <div>
+              <span class="font-sans text-[10px] font-bold uppercase tracking-[0.3em] text-hextech-blue">
+                Official Entry Pass • Jan 9 • 5:00 PM
+              </span>
+              <h3 class="font-display text-2xl text-white mt-0.5">Summoner Locked In!</h3>
+            </div>
+            <div class="w-11 h-11 rounded-full bg-hextech-blue/20 border border-hextech-blue flex items-center justify-center text-hextech-blue font-bold">
+              ✓
+            </div>
+          </div>
+
+          <div id="pass-summary-details" class="py-5 space-y-2.5 font-sans text-sm text-hextech-goldLight"></div>
+
+          <div class="flex flex-wrap gap-3 pt-3 border-t border-hextech-gold/25">
+            <button id="copy-rsvp-btn" type="button"
+              class="flex-1 py-2.5 px-4 rounded-xl bg-hextech-blue text-hextech-obsidian font-sans text-xs font-bold uppercase tracking-wider hover:brightness-110 transition">
+              Copy Pass to Send Host
+            </button>
+            <button id="edit-rsvp-btn" type="button"
+              class="py-2.5 px-4 rounded-xl border border-hextech-gold/50 text-hextech-goldLight font-sans text-xs font-semibold uppercase tracking-wider hover:bg-white/5 transition">
+              Edit RSVP
+            </button>
+          </div>
+          <p id="copy-feedback" class="hidden text-center font-sans text-xs text-hextech-blue mt-3">
+            Copied to clipboard! Paste it directly in your group chat or DM to the host.
+          </p>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-16 text-center text-xs font-sans text-slate-400 space-y-2">
+          <p class="font-display text-sm text-hextech-gold tracking-widest">
+            SUMMONER’S GATHERING • JANUARY 9
+          </p>
+          <p>
+            Official champion splash artwork courtesy of Riot Games Data Dragon.
+          </p>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       JAVASCRIPT: ENVELOPE ANIMATION, WEB AUDIO ORCHESTRAL SYNTH, & RSVP LOGIC
+       ======================================================================== -->
+  <script>
+    /* ========================================================================
+       HOST CONFIGURATION (EDIT THESE IN VS CODE ANYTIME!)
+       ======================================================================== */
+    const PARTY_CONFIG = {
+      // Update this when you are ready to reveal the real address:
+      address: "Secret Citadel (Address TBA)",
+      // Target date & time: January 9 at 5:00 PM (automatically picks upcoming Jan 9)
+      month: 0, // 0 = January
+      day: 9,
+      hour: 17, // 17 = 5:00 PM
+      minute: 0,
+      // Optional: Paste a Google Form / Partiful / Discord webhook URL here if desired
+      externalRsvpUrl: ""
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      // Apply configurable address
+      const addressEl = document.getElementById("party-address-display");
+      if (addressEl) addressEl.textContent = PARTY_CONFIG.address;
+
+      /* ======================================================================
+         1. WEB AUDIO API: COPYRIGHT-FREE LEAGUE-INSPIRED ORCHESTRAL & HEXTECH SYNTH
+            Generates an epic, warm cinematic fantasy score with zero external
+            file dependencies—and seamlessly switches if a custom MP3 is loaded!
+         ====================================================================== */
+      let audioCtx = null;
+      let isPlaying = false;
+      let synthInterval = null;
+      let usingCustomMp3 = false;
+
+      const mp3Player = document.getElementById("bg-mp3-player");
+      const customAudioInput = document.getElementById("custom-audio-input");
+      const audioToggleBtn = document.getElementById("audio-toggle-btn");
+      const audioStatusText = document.getElementById("audio-status-text");
+      const eqContainer = document.getElementById("eq-container");
+
+      // Check if user hardcoded a src on <audio id="bg-mp3-player"> in VS Code
+      if (mp3Player && mp3Player.getAttribute("src")) {
+        usingCustomMp3 = true;
+      }
+
+      // Allow user/host to pick any MP3 file directly in the browser
+      customAudioInput.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const objectUrl = URL.createObjectURL(file);
+        stopSynthMusic();
+        mp3Player.src = objectUrl;
+        usingCustomMp3 = true;
+        startAudio();
+      });
+
+      function updateAudioUI(playing) {
+        isPlaying = playing;
+        if (playing) {
+          audioStatusText.textContent = usingCustomMp3 ? "Track Playing" : "Runeterra Score";
+          eqContainer.classList.add("playing");
+        } else {
+          audioStatusText.textContent = "Sound Off";
+          eqContainer.classList.remove("playing");
+        }
+      }
+
+      // Play a lush, warm orchestral harp/string chord progression (D minor -> Bb -> F -> C -> Gm -> A7)
+      function playOrchestralStep(step) {
+        if (!audioCtx || audioCtx.state !== "running") return;
+
+        // Epic fantasy progression frequencies (Hz)
+        const progressions = [
+          [146.83, 220.00, 293.66, 349.23, 440.00], // Dm (D3, A3, D4, F4, A4)
+          [116.54, 174.61, 233.08, 293.66, 349.23], // Bb (Bb2, F3, Bb3, D4, F4)
+          [174.61, 220.00, 261.63, 349.23, 523.25], // F  (F3, A3, C4, F4, C5)
+          [130.81, 196.00, 261.63, 329.63, 392.00], // C  (C3, G3, C4, E4, G4)
+          [196.00, 233.08, 293.66, 392.00, 466.16], // Gm (G3, Bb3, D4, G4, Bb4)
+          [110.00, 164.81, 220.00, 277.18, 329.63]  // A  (A2, E3, A3, C#4, E4)
+        ];
+
+        const chord = progressions[step % progressions.length];
+        const now = audioCtx.currentTime;
+
+        chord.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const filter = audioCtx.createBiquadFilter();
+
+          // Warm string/horn blend
+          osc.type = idx === 0 ? "triangle" : "sine";
+          // Slight arpeggiated harp roll entry
+          const startTime = now + idx * 0.14;
+          osc.frequency.setValueAtTime(freq, startTime);
+
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(950, startTime);
+
+          gain.gain.setValueAtTime(0.0001, startTime);
+          gain.gain.exponentialRampToValueAtTime(idx === 0 ? 0.09 : 0.045, startTime + 0.45);
+          gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 3.4);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(startTime);
+          osc.stop(startTime + 3.5);
+        });
+      }
+
+      // Magical Hextech chime sound effect when unsealing the envelope
+      function playUnsealChime() {
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+
+          const notes = [293.66, 440.00, 587.33, 659.25, 880.00]; // D4, A4, D5, E5, A5
+          const now = audioCtx.currentTime;
+          notes.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            const t = now + i * 0.09;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.exponentialRampToValueAtTime(0.09, t + 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + 1.9);
+          });
+        } catch (err) {
+          console.warn("Web Audio chime skipped:", err);
+        }
+      }
+
+      function startSynthMusic() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        if (synthInterval) clearInterval(synthInterval);
+        let step = 0;
+        playOrchestralStep(step++);
+        synthInterval = setInterval(() => {
+          playOrchestralStep(step++);
+        }, 3200);
+      }
+
+      function stopSynthMusic() {
+        if (synthInterval) {
+          clearInterval(synthInterval);
+          synthInterval = null;
+        }
+      }
+
+      function startAudio() {
+        if (usingCustomMp3 && mp3Player.src) {
+          mp3Player.play().then(() => {
+            updateAudioUI(true);
+          }).catch(() => {
+            // Fallback to built-in orchestral synth if MP3 fails
+            usingCustomMp3 = false;
+            startSynthMusic();
+            updateAudioUI(true);
+          });
+        } else {
+          startSynthMusic();
+          updateAudioUI(true);
+        }
+      }
+
+      function stopAudio() {
+        if (usingCustomMp3) {
+          mp3Player.pause();
+        }
+        stopSynthMusic();
+        updateAudioUI(false);
+      }
+
+      audioToggleBtn.addEventListener("click", () => {
+        if (isPlaying) {
+          stopAudio();
+        } else {
+          startAudio();
+        }
+      });
+
+      /* ======================================================================
+         2. ENVELOPE OPENING & REPLAY INTERACTION
+         ====================================================================== */
+      const envelopeStage = document.getElementById("envelope-stage");
+      const unsealBtn = document.getElementById("unseal-btn");
+      const replayEnvelopeBtn = document.getElementById("replay-envelope-btn");
+
+      function openEnvelope() {
+        playUnsealChime();
+        startAudio();
+
+        envelopeStage.classList.add("opening");
+        setTimeout(() => {
+          envelopeStage.classList.add("opened");
+          document.body.classList.remove("envelope-locked");
+        }, 850);
+      }
+
+      unsealBtn.addEventListener("click", openEnvelope);
+
+      replayEnvelopeBtn.addEventListener("click", () => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        envelopeStage.classList.remove("opened", "opening");
+        document.body.classList.add("envelope-locked");
+      });
+
+      /* ======================================================================
+         3. LIVE COUNTDOWN TIMER TO JANUARY 9 AT 5:00 PM
+         ====================================================================== */
+      function getTargetDate() {
+        const now = new Date();
+        let year = now.getFullYear();
+        let target = new Date(year, PARTY_CONFIG.month, PARTY_CONFIG.day, PARTY_CONFIG.hour, PARTY_CONFIG.minute, 0);
+        // If Jan 9 5:00 PM of the current year has already passed, target next year
+        if (target.getTime() <= now.getTime()) {
+          target = new Date(year + 1, PARTY_CONFIG.month, PARTY_CONFIG.day, PARTY_CONFIG.hour, PARTY_CONFIG.minute, 0);
+        }
+        return target;
+      }
+
+      const targetDate = getTargetDate();
+
+      function updateCountdown() {
+        const now = new Date().getTime();
+        const diff = Math.max(0, targetDate.getTime() - now);
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const mins = Math.floor((diff / (1000 * 60)) % 60);
+        const secs = Math.floor((diff / 1000) % 60);
+
+        document.getElementById("cd-days").textContent = String(days).padStart(2, "0");
+        document.getElementById("cd-hours").textContent = String(hours).padStart(2, "0");
+        document.getElementById("cd-mins").textContent = String(mins).padStart(2, "0");
+        document.getElementById("cd-secs").textContent = String(secs).padStart(2, "0");
+      }
+
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+
+      /* ======================================================================
+         4. SCROLL REVEAL OBSERVER
+         ====================================================================== */
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+          }
+        });
+      }, { threshold: 0.12 });
+
+      document.querySelectorAll(".reveal-section").forEach((el) => observer.observe(el));
+
+      /* ======================================================================
+         5. INTERACTIVE RSVP FORM, +1 TOGGLE, & SUMMONER PASS GENERATOR
+         ====================================================================== */
+      const plusOneToggle = document.getElementById("plus-one-toggle");
+      const plusOneFields = document.getElementById("plus-one-fields");
+      const rsvpForm = document.getElementById("rsvp-form");
+      const confirmationCard = document.getElementById("rsvp-confirmation-card");
+      const passSummaryDetails = document.getElementById("pass-summary-details");
+      const copyRsvpBtn = document.getElementById("copy-rsvp-btn");
+      const editRsvpBtn = document.getElementById("edit-rsvp-btn");
+      const copyFeedback = document.getElementById("copy-feedback");
+
+      let latestPassPlainText = "";
+
+      plusOneToggle.addEventListener("change", () => {
+        if (plusOneToggle.checked) {
+          plusOneFields.classList.remove("hidden");
+        } else {
+          plusOneFields.classList.add("hidden");
+        }
+      });
+
+      function renderSummonerPass(data) {
+        let html = `
+          <div class="flex justify-between"><span class="text-slate-400">Status:</span> <span class="font-bold text-white">${data.attendance}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Summoner:</span> <span class="font-semibold text-white">${data.name}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Night Alias (Gamer Tag):</span> <span class="font-bold text-hextech-blue">${data.gamerTag}</span></div>
+          <div class="flex justify-between"><span class="text-slate-400">Cosplay / Character:</span> <span class="text-hextech-gold">${data.cosplay || "Mystery Champion"}</span></div>
+        `;
+
+        latestPassPlainText =
+          `SUMMONER'S GATHERING RSVP (Jan 9 @ 5PM)\n` +
+          `Status: ${data.attendance}\n` +
+          `Name: ${data.name}\n` +
+          `Gamer Tag (Night Alias): ${data.gamerTag}\n` +
+          `Character/Cosplay: ${data.cosplay || "Mystery Champion"}`;
+
+        if (data.hasPlusOne && (data.plusOneName || data.plusOneTag)) {
+          html += `
+            <div class="mt-3 pt-3 border-t border-hextech-gold/20">
+              <span class="block text-xs uppercase tracking-wider text-hextech-blue font-bold mb-1">Duo Partner (+1)</span>
+              <div class="flex justify-between"><span class="text-slate-400">Name:</span> <span class="text-white">${data.plusOneName || "Guest +1"}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">+1 Gamer Tag:</span> <span class="font-bold text-hextech-blue">${data.plusOneTag || "TBD"}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">+1 Character:</span> <span class="text-hextech-gold">${data.plusOneCosplay || "Mystery"}</span></div>
+            </div>
+          `;
+          latestPassPlainText +=
+            `\n--- Duo Partner (+1) ---\n` +
+            `+1 Name: ${data.plusOneName || "Guest +1"}\n` +
+            `+1 Gamer Tag: ${data.plusOneTag || "TBD"}\n` +
+            `+1 Character: ${data.plusOneCosplay || "Mystery"}`;
+        }
+
+        if (data.notes) {
+          html += `<div class="mt-2 pt-2 border-t border-hextech-gold/20 text-xs text-slate-300"><span class="text-slate-400">Notes:</span> ${data.notes}</div>`;
+          latestPassPlainText += `\nNotes: ${data.notes}`;
+        }
+
+        passSummaryDetails.innerHTML = html;
+        rsvpForm.classList.add("hidden");
+        confirmationCard.classList.remove("hidden");
+      }
+
+      // Restore saved RSVP if the guest revisits the page
+      try {
+        const savedRsvp = localStorage.getItem("runeterra_party_rsvp");
+        if (savedRsvp) {
+          renderSummonerPass(JSON.parse(savedRsvp));
+        }
+      } catch (e) {
+        console.warn("Local storage unavailable:", e);
+      }
+
+      rsvpForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const attendance = rsvpForm.querySelector('input[name="attendance"]:checked').value;
+        const data = {
+          attendance,
+          name: document.getElementById("guest-name").value.trim(),
+          gamerTag: document.getElementById("gamer-tag").value.trim(),
+          cosplay: document.getElementById("guest-cosplay").value.trim(),
+          hasPlusOne: plusOneToggle.checked,
+          plusOneName: document.getElementById("plus-one-name").value.trim(),
+          plusOneTag: document.getElementById("plus-one-tag").value.trim(),
+          plusOneCosplay: document.getElementById("plus-one-cosplay").value.trim(),
+          notes: document.getElementById("guest-notes").value.trim()
+        };
+
+        try {
+          localStorage.setItem("runeterra_party_rsvp", JSON.stringify(data));
+        } catch (err) {
+          console.warn("Could not save RSVP locally:", err);
+        }
+
+        playUnsealChime();
+        renderSummonerPass(data);
+        confirmationCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+
+      editRsvpBtn.addEventListener("click", () => {
+        confirmationCard.classList.add("hidden");
+        rsvpForm.classList.remove("hidden");
+        copyFeedback.classList.add("hidden");
+      });
+
+      copyRsvpBtn.addEventListener("click", () => {
+        const tempArea = document.createElement("textarea");
+        tempArea.value = latestPassPlainText;
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        document.execCommand("copy");
+        document.body.removeChild(tempArea);
+        copyFeedback.classList.remove("hidden");
+      });
+    });
+  </script>
+</body>
+</html>
