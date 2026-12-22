@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Check, X, Copy, CalendarPlus, Download } from "lucide-react";
+import { Check, X, Copy, CalendarPlus, Download, Info } from "lucide-react";
 import { PARTY_CONFIG } from "@/lib/partyConfig";
 import { soundEngine } from "@/lib/soundEffects";
 import SummonIntro from "@/components/SummonIntro";
@@ -283,11 +283,15 @@ export default function RsvpStage() {
                         className="mt-1 w-full border border-[#463714] bg-[#010a13] px-3 py-2.5 text-sm text-[#f0e6d2] placeholder:text-[#5b5a56] transition-colors focus:border-[#c8aa6e] focus:outline-none focus:shadow-[0_0_0_1px_rgba(10,200,185,0.35),0_0_18px_rgba(10,200,185,0.18)]"
                       />
                     </label>
-                    <label className="block">
-                      <span className="font-hud text-[10px] uppercase tracking-[0.25em] text-[#0ac8b9]">
-                        Gamer tag (night alias) *
-                      </span>
+                    <div>
+                      <label htmlFor="rsvp-gamer-tag" className="flex items-center gap-1">
+                        <span className="font-hud text-[10px] uppercase tracking-[0.25em] text-[#0ac8b9]">
+                          Gamer tag *
+                        </span>
+                        <InfoTip text="This is your alias for the night — shown on your name tag and in the group chat." />
+                      </label>
                       <input
+                        id="rsvp-gamer-tag"
                         type="text"
                         value={gamerTag}
                         onChange={(e) => {
@@ -297,7 +301,7 @@ export default function RsvpStage() {
                         placeholder="e.g., ShadowFaker#NA1"
                         className="mt-1 w-full border border-[#0ac8b9]/40 bg-[#010a13] px-3 py-2.5 text-sm text-[#f0e6d2] placeholder:text-[#5b5a56] transition-colors focus:border-[#0ac8b9] focus:outline-none focus:shadow-[0_0_0_1px_rgba(10,200,185,0.35),0_0_18px_rgba(10,200,185,0.18)]"
                       />
-                    </label>
+                    </div>
                   </div>
 
                   {/* Cosplay */}
@@ -532,6 +536,37 @@ function Ornament({ style }: { style?: React.CSSProperties }) {
       <span className="h-1.5 w-1.5 rotate-45 border border-[#c8aa6e]" />
       <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#c8aa6e]" />
     </div>
+  );
+}
+
+/** Tap-to-reveal info bubble, for a short explanation next to a field label. */
+function InfoTip({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative inline-flex shrink-0">
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen((o) => !o);
+        }}
+        onBlur={() => setOpen(false)}
+        aria-label="More info"
+        aria-expanded={open}
+        className="p-1 -m-1 text-[#a09b8c] hover:text-[#0ac8b9] transition-colors cursor-pointer"
+      >
+        <Info className="w-3 h-3" />
+      </button>
+      {open && (
+        <span
+          role="tooltip"
+          className="absolute left-1/2 top-full z-20 mt-1.5 w-48 -translate-x-1/2 rounded-md border border-[#0ac8b9]/40 bg-[#0a1428] px-2.5 py-2 text-[10px] font-sans normal-case tracking-normal leading-snug text-[#d9d4c8] shadow-lg"
+        >
+          {text}
+        </span>
+      )}
+    </span>
   );
 }
 
