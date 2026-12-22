@@ -15,7 +15,7 @@ interface EnvelopeSceneProps {
 
 const HEADER_TITLE = "CLASSIFIED INVITATION";
 const HEADER_SUB = PARTY_CONFIG.subtitle;
-const STAMP_LINE_1 = "MILIND × TIEN  •  HOUSE PARTY";
+const STAMP_LINE_1 = "MILIND × TIEN  •  NEW YEAR'S HOUSE PARTY";
 const STAMP_LINE_2 = "JAN 9TH, 5PM";
 
 function createEnvelopePatternCanvas(): {

@@ -1,4 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import nodemailer from "nodemailer";
+
+// Escapes user-supplied text before it's interpolated into the notification email's HTML.
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 interface RsvpPayload {
   name?: string;
@@ -45,87 +56,49 @@ export async function POST(req: NextRequest) {
       }${plusOneSummary} | Note: ${note || "None"}`
     );
 
-    // 1. Optional Discord Webhook notification
-    const discordWebhook = process.env.DISCORD_WEBHOOK_URL;
-    if (discordWebhook) {
-      const isAccepted = status === "accepted";
-      const discordRes = await fetch(discordWebhook, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username: "New Year's Party Bot",
-          embeds: [
-            {
-              title: isAccepted
-                ? `✅ ${name} ACCEPTED the Match!`
-                : `❌ ${name} DECLINED the Match`,
-              description: `**Event:** Milind & Tien's New Year's House Party, LoL × GTA gaming theme (Jan 9, 5:00 PM)`,
-              color: isAccepted ? 0x0ac8b9 : 0xef4444,
-              fields: [
-                { name: "Guest", value: name, inline: true },
-                { name: "Gamer Tag", value: gamerTag, inline: true },
-                {
-                  name: "Response",
-                  value: isAccepted ? "LOCKED IN" : "DECLINED",
-                  inline: true,
-                },
-                ...(cosplay ? [{ name: "Cosplay", value: cosplay, inline: true }] : []),
-                ...(hasPlusOne
-                  ? [
-                      {
-                        name: "+1",
-                        value: `${plusOneName || "Guest"} (${plusOneTag || "no tag"}) as ${plusOneCosplay || "Mystery"}`,
-                      },
-                    ]
-                  : []),
-                ...(note ? [{ name: "Note / Main", value: note }] : []),
-              ],
-              timestamp,
-            },
-          ],
-        }),
-      });
-      if (discordRes.ok) {
-        notifiedVia.push("discord");
-      }
-    }
-
-    // 2. Optional Resend Email notification
-    const resendKey = process.env.RESEND_API_KEY;
+    // Email notification, sent via Gmail SMTP using an App Password.
+    // GMAIL_USER is the sending Gmail account; NOTIFY_EMAIL is who receives the
+    // RSVP — it can be the same address as GMAIL_USER (sending a notification
+    // to yourself), or a different one. See .env.example.
+    const gmailUser = process.env.GMAIL_USER;
+    const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
     const notifyEmail = process.env.NOTIFY_EMAIL;
-    if (resendKey && notifyEmail) {
-      const isAccepted = status === "accepted";
-      const resendRes = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: "New Year's Party Invite <onboarding@resend.dev>",
-          to: [notifyEmail],
+    if (gmailUser && gmailAppPassword && notifyEmail) {
+      try {
+        const isAccepted = status === "accepted";
+        const transporter = nodemailer.createTransport({
+          service: "gmail",
+          auth: { user: gmailUser, pass: gmailAppPassword },
+        });
+        await transporter.sendMail({
+          from: `New Year's Party Invite <${gmailUser}>`,
+          to: notifyEmail,
           subject: `[New Year's Party RSVP] ${name} ${isAccepted ? "ACCEPTED" : "DECLINED"}`,
           html: `
             <h2>${isAccepted ? "✅ Match Accepted!" : "❌ Match Declined"}</h2>
-            <p><strong>Guest:</strong> ${name}</p>
-            <p><strong>Gamer Tag:</strong> ${gamerTag}</p>
+            <p><strong>Guest:</strong> ${escapeHtml(name)}</p>
+            <p><strong>Gamer Tag:</strong> ${escapeHtml(gamerTag)}</p>
             <p><strong>Status:</strong> ${status.toUpperCase()}</p>
-            <p><strong>Cosplay:</strong> ${cosplay || "None"}</p>
+            <p><strong>Cosplay:</strong> ${escapeHtml(cosplay) || "None"}</p>
             ${
               hasPlusOne
-                ? `<p><strong>+1:</strong> ${plusOneName || "Guest"} (${plusOneTag || "no tag"}) as ${
-                    plusOneCosplay || "Mystery"
-                  }</p>`
+                ? `<p><strong>+1:</strong> ${escapeHtml(plusOneName) || "Guest"} (${
+                    escapeHtml(plusOneTag) || "no tag"
+                  }) as ${escapeHtml(plusOneCosplay) || "Mystery"}</p>`
                 : ""
             }
-            <p><strong>Note:</strong> ${note || "None"}</p>
+            <p><strong>Note:</strong> ${escapeHtml(note) || "None"}</p>
             <p><strong>Time:</strong> ${timestamp}</p>
           `,
-        }),
-      });
-      if (resendRes.ok) {
+        });
         notifiedVia.push("email");
+      } catch (err) {
+        console.error("[PARTY RSVP] Gmail SMTP email error:", err);
       }
+    } else if (gmailUser || gmailAppPassword || notifyEmail) {
+      console.warn(
+        "[PARTY RSVP] Email notification skipped: GMAIL_USER, GMAIL_APP_PASSWORD, and NOTIFY_EMAIL must all be set."
+      );
     }
 
     return NextResponse.json({

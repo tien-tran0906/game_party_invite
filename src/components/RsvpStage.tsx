@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, X, Copy, CalendarPlus, Download, Info } from "lucide-react";
+import { QRCodeCanvas } from "qrcode.react";
 import { PARTY_CONFIG } from "@/lib/partyConfig";
 import { soundEngine } from "@/lib/soundEffects";
 import SummonIntro from "@/components/SummonIntro";
@@ -38,6 +39,7 @@ export default function RsvpStage() {
   const [phase, setPhase] = useState<"queue" | "intro" | "match">("queue");
   const [showIntro, setShowIntro] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
+  const qrCanvasRef = useRef<HTMLCanvasElement>(null);
 
   // Play the summons each time the RSVP section scrolls into view.
   // Once the section is fully off screen it resets, so scrolling back plays it again.
@@ -151,6 +153,26 @@ export default function RsvpStage() {
     navigator.clipboard.writeText(lines.join("\n"));
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
+  };
+
+  // Self-contained pass link — the guest's info travels in the URL itself, so
+  // scanning the QR needs no server lookup or stored guest list.
+  const passUrl =
+    result?.status === "accepted" && typeof window !== "undefined"
+      ? `${window.location.origin}/pass?${new URLSearchParams({
+          name,
+          gamerTag,
+          cosplay: cosplay || "Mystery Champion",
+        }).toString()}`
+      : "";
+
+  const downloadQr = () => {
+    const canvas = qrCanvasRef.current;
+    if (!canvas) return;
+    const link = document.createElement("a");
+    link.download = `${(gamerTag || name || "summoner-pass").replace(/[^a-z0-9]+/gi, "-")}-qr.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
   };
 
   // Staggered rise for the card's rows
@@ -478,6 +500,38 @@ export default function RsvpStage() {
                     )}
                     {note && <Row label="Note" value={note} />}
                   </div>
+
+                  {result.status === "accepted" && passUrl && (
+                    <div
+                      style={rise(4)}
+                      className="mt-5 flex w-full flex-col items-center gap-2 rounded-lg border border-[#0ac8b9]/30 bg-[#010a13]/70 p-4"
+                    >
+                      <span className="font-hud text-[9px] uppercase tracking-[0.22em] text-[#0ac8b9]">
+                        Scan for your Summoner Pass
+                      </span>
+                      <div className="rounded-md bg-white p-2">
+                        <QRCodeCanvas
+                          ref={qrCanvasRef}
+                          value={passUrl}
+                          size={140}
+                          bgColor="#ffffff"
+                          fgColor="#010a13"
+                          level="M"
+                        />
+                      </div>
+                      <span className="font-hud text-[9px] text-[#a09b8c]">
+                        Opens your Summoner Pass on whichever phone scans it
+                      </span>
+                      <button
+                        type="button"
+                        onClick={downloadQr}
+                        className="mt-1 inline-flex items-center gap-1.5 font-hud text-[11px] uppercase tracking-[0.22em] text-[#0ac8b9] hover:text-[#cdfafa] cursor-pointer"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        Download QR Code
+                      </button>
+                    </div>
+                  )}
 
                   {result.status === "accepted" && (
                     <div style={rise(4)} className="mt-5 grid w-full grid-cols-2 gap-2">
