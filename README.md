@@ -1,12 +1,13 @@
-# Gaming Night Party Invite (League of Legends × GTA)
+# New Year's House Party Invite (League of Legends × GTA)
 
-Interactive 3D party invitation for **Milind & Tien's Gaming Night** (January 9th at 5:00 PM PST, 15001 35th Ave W, Apt 26-203, Lynnwood, WA 98087).
+Interactive 3D party invitation for **Milind & Tien's New Year's House Party** (January 9th at 5:00 PM PST, 15001 35th Ave W, Apt 28-103, Lynnwood, WA 98087).
 
 ## Features
 1. **3D Patterned Envelope & Jinx Rocket Explosion**: Interactive Three.js 3D envelope patterned with LoL Hextech × GTA Vice City motifs. Clicking the Jinx seal fires a 3D shark rocket that explodes and blasts the envelope open.
 2. **Event Details & 3D Hybrid Map**: Live countdown to Jan 9th 5:00 PM PST, hosts & address card, and an orbitable 3D diorama blending Summoner's Rift and GTA Vice City with a pulsing Party HQ beacon.
-3. **GTA 3D Food Showcase**: Interactive 3D turntable models for **Crispy Spring Rolls**, **Homemade Pasta**, and **Caramel Flan** with GTA-style stat bars.
+3. **GTA 3D Food Showcase**: Interactive 3D turntable models for **Bacon-Wrapped Frankies & Puff Pastry Bites**, **Chicken Biryani & Taco Bar**, and a **Yogurt Parfait Bowl**, with GTA-style stat bars.
 4. **League of Legends Match-Found RSVP**: Classic Hextech Accept / Decline queue pop modal wired to `/api/rsvp`.
+5. **Dress-Up Gallery**: `/api/dressup` serves whatever character reference images are dropped into `public/images/dressup/` — add a file and redeploy, no code change needed.
 
 ## Deploying to Vercel & Getting RSVP Notifications
 
