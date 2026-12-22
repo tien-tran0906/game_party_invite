@@ -3,6 +3,12 @@ import { NextRequest, NextResponse } from "next/server";
 interface RsvpPayload {
   name?: string;
   status?: "accepted" | "declined";
+  gamerTag?: string;
+  cosplay?: string;
+  hasPlusOne?: boolean;
+  plusOneName?: string;
+  plusOneTag?: string;
+  plusOneCosplay?: string;
   note?: string;
 }
 
@@ -11,21 +17,32 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as RsvpPayload;
     const name = (body.name ?? "").trim();
     const status = body.status;
+    const gamerTag = (body.gamerTag ?? "").trim();
+    const cosplay = (body.cosplay ?? "").trim();
+    const hasPlusOne = !!body.hasPlusOne;
+    const plusOneName = (body.plusOneName ?? "").trim();
+    const plusOneTag = (body.plusOneTag ?? "").trim();
+    const plusOneCosplay = (body.plusOneCosplay ?? "").trim();
     const note = (body.note ?? "").trim();
 
-    if (!name || (status !== "accepted" && status !== "declined")) {
+    if (!name || !gamerTag || (status !== "accepted" && status !== "declined")) {
       return NextResponse.json(
-        { error: "Please provide your name and accept or decline status." },
+        { error: "Please provide your name, gamer tag, and accept or decline status." },
         { status: 400 }
       );
     }
 
     const timestamp = new Date().toISOString();
     const notifiedVia: string[] = [];
+    const plusOneSummary = hasPlusOne
+      ? ` | +1: ${plusOneName || "Guest"} (${plusOneTag || "no tag"}) as ${plusOneCosplay || "Mystery"}`
+      : "";
 
     // Always log to Vercel Runtime Logs
     console.log(
-      `[PARTY RSVP] ${timestamp} | Guest: ${name} | Status: ${status.toUpperCase()} | Note: ${note || "None"}`
+      `[PARTY RSVP] ${timestamp} | Guest: ${name} (${gamerTag}) | Status: ${status.toUpperCase()} | Cosplay: ${
+        cosplay || "None"
+      }${plusOneSummary} | Note: ${note || "None"}`
     );
 
     // 1. Optional Discord Webhook notification
@@ -46,11 +63,21 @@ export async function POST(req: NextRequest) {
               color: isAccepted ? 0x0ac8b9 : 0xef4444,
               fields: [
                 { name: "Guest", value: name, inline: true },
+                { name: "Gamer Tag", value: gamerTag, inline: true },
                 {
                   name: "Response",
                   value: isAccepted ? "LOCKED IN" : "DECLINED",
                   inline: true,
                 },
+                ...(cosplay ? [{ name: "Cosplay", value: cosplay, inline: true }] : []),
+                ...(hasPlusOne
+                  ? [
+                      {
+                        name: "+1",
+                        value: `${plusOneName || "Guest"} (${plusOneTag || "no tag"}) as ${plusOneCosplay || "Mystery"}`,
+                      },
+                    ]
+                  : []),
                 ...(note ? [{ name: "Note / Main", value: note }] : []),
               ],
               timestamp,
@@ -81,7 +108,16 @@ export async function POST(req: NextRequest) {
           html: `
             <h2>${isAccepted ? "✅ Match Accepted!" : "❌ Match Declined"}</h2>
             <p><strong>Guest:</strong> ${name}</p>
+            <p><strong>Gamer Tag:</strong> ${gamerTag}</p>
             <p><strong>Status:</strong> ${status.toUpperCase()}</p>
+            <p><strong>Cosplay:</strong> ${cosplay || "None"}</p>
+            ${
+              hasPlusOne
+                ? `<p><strong>+1:</strong> ${plusOneName || "Guest"} (${plusOneTag || "no tag"}) as ${
+                    plusOneCosplay || "Mystery"
+                  }</p>`
+                : ""
+            }
             <p><strong>Note:</strong> ${note || "None"}</p>
             <p><strong>Time:</strong> ${timestamp}</p>
           `,

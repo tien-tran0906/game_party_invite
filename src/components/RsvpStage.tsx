@@ -19,7 +19,14 @@ const PLACE = PARTY_CONFIG.location.shortName.split("•").pop()?.trim() ?? "";
 const HEX_CLIP = "polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%)";
 
 export default function RsvpStage() {
+  const [attendance, setAttendance] = useState<"accepted" | "declined">("accepted");
   const [name, setName] = useState("");
+  const [gamerTag, setGamerTag] = useState("");
+  const [cosplay, setCosplay] = useState("");
+  const [hasPlusOne, setHasPlusOne] = useState(false);
+  const [plusOneName, setPlusOneName] = useState("");
+  const [plusOneTag, setPlusOneTag] = useState("");
+  const [plusOneCosplay, setPlusOneCosplay] = useState("");
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,9 +83,9 @@ export default function RsvpStage() {
 
   const handleIntroDone = useCallback(() => setShowIntro(false), []);
 
-  const submitRsvp = async (status: "accepted" | "declined") => {
-    if (!name.trim()) {
-      setError("Enter your name first!");
+  const submitRsvp = async () => {
+    if (!name.trim() || !gamerTag.trim()) {
+      setError("Enter your name and gamer tag first!");
       return;
     }
     setError(null);
@@ -90,7 +97,13 @@ export default function RsvpStage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
-          status,
+          status: attendance,
+          gamerTag: gamerTag.trim(),
+          cosplay: cosplay.trim(),
+          hasPlusOne,
+          plusOneName: plusOneName.trim(),
+          plusOneTag: plusOneTag.trim(),
+          plusOneCosplay: plusOneCosplay.trim(),
           note: note.trim(),
         }),
       });
@@ -99,14 +112,14 @@ export default function RsvpStage() {
         throw new Error(data.error || "Could not submit RSVP");
       }
 
-      if (status === "accepted") {
+      if (attendance === "accepted") {
         soundEngine.playAcceptLockIn();
       } else {
         soundEngine.playGtaSelect();
       }
 
       setResult({
-        status,
+        status: attendance,
         notifiedVia: data.notifiedVia || [],
       });
     } catch (e) {
@@ -117,10 +130,22 @@ export default function RsvpStage() {
   };
 
   const copySummary = () => {
-    const text = `Christmas Party RSVP (${PARTY_CONFIG.dateDisplay} @ ${PARTY_CONFIG.timeDisplay}): ${name} ${
-      result?.status === "accepted" ? "ACCEPTED ✅" : "DECLINED ❌"
-    }${note ? ` — Note: ${note}` : ""}`;
-    navigator.clipboard.writeText(text);
+    const lines = [
+      `Christmas Party RSVP (${PARTY_CONFIG.dateDisplay} @ ${PARTY_CONFIG.timeDisplay})`,
+      `Status: ${result?.status === "accepted" ? "ACCEPTED ✅" : "DECLINED ❌"}`,
+      `Name: ${name}`,
+      `Gamer Tag: ${gamerTag}`,
+      `Character/Cosplay: ${cosplay || "Mystery Champion"}`,
+    ];
+    if (hasPlusOne && (plusOneName || plusOneTag)) {
+      lines.push(
+        `+1 Name: ${plusOneName || "Guest +1"}`,
+        `+1 Gamer Tag: ${plusOneTag || "TBD"}`,
+        `+1 Character: ${plusOneCosplay || "Mystery"}`
+      );
+    }
+    if (note) lines.push(`Note: ${note}`);
+    navigator.clipboard.writeText(lines.join("\n"));
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -206,10 +231,47 @@ export default function RsvpStage() {
                     ))}
                   </div>
 
-                  {/* Name and note */}
-                  <div style={rise(4)} className="mt-5 space-y-2.5 text-left">
+                  {/* Attendance selector */}
+                  <div style={rise(4)} className="mt-5 text-left">
+                    <span className="font-hud text-[10px] uppercase tracking-[0.25em] text-[#c8aa6e]">
+                      Will you answer the call?
+                    </span>
+                    <div className="mt-1.5 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setAttendance("accepted")}
+                        className={`rounded-lg border px-3 py-2.5 text-center transition-colors cursor-pointer ${
+                          attendance === "accepted"
+                            ? "border-[#0ac8b9] bg-[#0ac8b9]/10 shadow-[0_0_14px_rgba(10,200,185,0.25)]"
+                            : "border-[#1e2328] bg-[#010a13] hover:border-[#463714]"
+                        }`}
+                      >
+                        <span className="block font-display text-sm sm:text-base font-bold text-[#f0e6d2]">
+                          Accepts Quest
+                        </span>
+                        <span className="block font-hud text-[10px] text-[#a09b8c] mt-0.5">I will be there!</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAttendance("declined")}
+                        className={`rounded-lg border px-3 py-2.5 text-center transition-colors cursor-pointer ${
+                          attendance === "declined"
+                            ? "border-rose-400 bg-rose-500/10 shadow-[0_0_14px_rgba(244,63,94,0.2)]"
+                            : "border-[#1e2328] bg-[#010a13] hover:border-[#463714]"
+                        }`}
+                      >
+                        <span className="block font-display text-sm sm:text-base font-bold text-[#f0e6d2]">
+                          AFK / Cannot Attend
+                        </span>
+                        <span className="block font-hud text-[10px] text-[#a09b8c] mt-0.5">Send regards</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Name + Gamer Tag */}
+                  <div style={rise(5)} className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
                     <label className="block">
-                      <span className="font-hud text-[10px] uppercase tracking-[0.25em] text-[#c8aa6e]">Your name</span>
+                      <span className="font-hud text-[10px] uppercase tracking-[0.25em] text-[#c8aa6e]">Your name *</span>
                       <input
                         type="text"
                         value={name}
@@ -217,23 +279,129 @@ export default function RsvpStage() {
                           setName(e.target.value);
                           if (error) setError(null);
                         }}
-                        placeholder="Who's queuing up?"
+                        placeholder="e.g., Alex Rivera"
                         className="mt-1 w-full border border-[#463714] bg-[#010a13] px-3 py-2.5 text-sm text-[#f0e6d2] placeholder:text-[#5b5a56] transition-colors focus:border-[#c8aa6e] focus:outline-none focus:shadow-[0_0_0_1px_rgba(10,200,185,0.35),0_0_18px_rgba(10,200,185,0.18)]"
                       />
                     </label>
-                    <input
-                      type="text"
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      placeholder="Optional note (allergies, snacks)"
-                      aria-label="Optional note"
-                      className="w-full border border-[#1e2328] bg-[#010a13] px-3 py-2 text-xs text-[#a09b8c] placeholder:text-[#5b5a56] transition-colors focus:border-[#785a28] focus:outline-none"
-                    />
-                    {error && <p className="text-xs font-semibold text-rose-300">{error}</p>}
+                    <label className="block">
+                      <span className="font-hud text-[10px] uppercase tracking-[0.25em] text-[#0ac8b9]">
+                        Gamer tag (night alias) *
+                      </span>
+                      <input
+                        type="text"
+                        value={gamerTag}
+                        onChange={(e) => {
+                          setGamerTag(e.target.value);
+                          if (error) setError(null);
+                        }}
+                        placeholder="e.g., ShadowFaker#NA1"
+                        className="mt-1 w-full border border-[#0ac8b9]/40 bg-[#010a13] px-3 py-2.5 text-sm text-[#f0e6d2] placeholder:text-[#5b5a56] transition-colors focus:border-[#0ac8b9] focus:outline-none focus:shadow-[0_0_0_1px_rgba(10,200,185,0.35),0_0_18px_rgba(10,200,185,0.18)]"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Cosplay */}
+                  <div style={rise(5)} className="mt-3 text-left">
+                    <label className="block">
+                      <span className="font-hud text-[10px] uppercase tracking-[0.25em] text-[#c8aa6e]">
+                        Character / cosplay you&apos;re dressing as
+                      </span>
+                      <input
+                        type="text"
+                        value={cosplay}
+                        onChange={(e) => setCosplay(e.target.value)}
+                        placeholder="e.g., Arcane Vi, Ahri, Franklin, or Surprise!"
+                        className="mt-1 w-full border border-[#463714] bg-[#010a13] px-3 py-2.5 text-sm text-[#f0e6d2] placeholder:text-[#5b5a56] transition-colors focus:border-[#c8aa6e] focus:outline-none"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Plus one */}
+                  <div style={rise(6)} className="mt-4 pt-3 border-t border-[#463714]/60 text-left">
+                    <label className="flex items-center justify-between gap-3 cursor-pointer select-none">
+                      <span className="min-w-0">
+                        <span className="block font-hud text-xs font-bold text-[#f0e6d2]">
+                          Bringing a Duo Partner (+1)?
+                        </span>
+                        <span className="block font-hud text-[10px] text-[#a09b8c] mt-0.5">
+                          Add your +1&apos;s name, gamer tag &amp; character
+                        </span>
+                      </span>
+                      <span className="relative h-6 w-11 shrink-0">
+                        <input
+                          type="checkbox"
+                          checked={hasPlusOne}
+                          onChange={(e) => setHasPlusOne(e.target.checked)}
+                          className="peer sr-only"
+                        />
+                        <span className="absolute inset-0 rounded-full bg-[#1e2328] border border-[#463714] peer-checked:bg-[#0ac8b9]/70 peer-checked:border-[#0ac8b9] transition-colors" />
+                        <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-[#f0e6d2] shadow-md transition-transform peer-checked:translate-x-5" />
+                      </span>
+                    </label>
+
+                    {hasPlusOne && (
+                      <div className="mt-3 p-3 rounded-lg bg-[#010a13] border border-[#0ac8b9]/25 space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <label className="block">
+                            <span className="font-hud text-[9px] uppercase tracking-[0.22em] text-[#c8aa6e]">
+                              +1 name
+                            </span>
+                            <input
+                              type="text"
+                              value={plusOneName}
+                              onChange={(e) => setPlusOneName(e.target.value)}
+                              placeholder="Partner's name"
+                              className="mt-1 w-full border border-[#463714] bg-[#06151f] px-2.5 py-2 text-xs text-[#f0e6d2] placeholder:text-[#5b5a56] transition-colors focus:border-[#c8aa6e] focus:outline-none"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="font-hud text-[9px] uppercase tracking-[0.22em] text-[#0ac8b9]">
+                              +1 gamer tag
+                            </span>
+                            <input
+                              type="text"
+                              value={plusOneTag}
+                              onChange={(e) => setPlusOneTag(e.target.value)}
+                              placeholder="Partner's gamer tag"
+                              className="mt-1 w-full border border-[#0ac8b9]/40 bg-[#06151f] px-2.5 py-2 text-xs text-[#f0e6d2] placeholder:text-[#5b5a56] transition-colors focus:border-[#0ac8b9] focus:outline-none"
+                            />
+                          </label>
+                        </div>
+                        <label className="block">
+                          <span className="font-hud text-[9px] uppercase tracking-[0.22em] text-[#c8aa6e]">
+                            +1 character / cosplay
+                          </span>
+                          <input
+                            type="text"
+                            value={plusOneCosplay}
+                            onChange={(e) => setPlusOneCosplay(e.target.value)}
+                            placeholder="e.g., Caitlyn, Jinx, Mario..."
+                            className="mt-1 w-full border border-[#463714] bg-[#06151f] px-2.5 py-2 text-xs text-[#f0e6d2] placeholder:text-[#5b5a56] transition-colors focus:border-[#c8aa6e] focus:outline-none"
+                          />
+                        </label>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Notes */}
+                  <div style={rise(6)} className="mt-3 text-left">
+                    <label className="block">
+                      <span className="font-hud text-[10px] uppercase tracking-[0.25em] text-[#c8aa6e]">
+                        Dietary notes or song / trivia requests
+                      </span>
+                      <textarea
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                        placeholder="Any allergies, drink preferences, or hype tracks?"
+                        rows={2}
+                        className="mt-1 w-full border border-[#1e2328] bg-[#010a13] px-3 py-2 text-xs text-[#a09b8c] placeholder:text-[#5b5a56] transition-colors focus:border-[#785a28] focus:outline-none resize-none"
+                      />
+                    </label>
+                    {error && <p className="mt-2 text-xs font-semibold text-rose-300">{error}</p>}
                   </div>
 
                   {/* Accept window bar */}
-                  <div style={rise(5)} className="mt-5">
+                  <div style={rise(6)} className="mt-5">
                     <div className="relative h-[3px] w-full bg-[#1e2328]">
                       <div
                         className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#005a82] via-[#0ac8b9] to-[#cdfafa]"
@@ -244,30 +412,25 @@ export default function RsvpStage() {
                     </div>
                   </div>
 
-                  {/* Accept / decline */}
+                  {/* Submit */}
                   <div style={rise(6)} className="mt-5">
                     <div className="p-[2px] bg-gradient-to-b from-[#f0e6d2] via-[#c8aa6e] to-[#785a28]" style={{ clipPath: HEX_CLIP }}>
                       <button
                         disabled={submitting}
-                        onClick={() => submitRsvp("accepted")}
+                        onClick={submitRsvp}
                         style={{ clipPath: HEX_CLIP }}
-                        className="group relative block w-full overflow-hidden bg-[linear-gradient(180deg,#0b3c48_0%,#06222c_55%,#041820_100%)] py-3 sm:py-3.5 font-display text-base sm:text-lg font-bold uppercase tracking-[0.3em] text-[#cdfafa] shadow-[inset_0_0_22px_rgba(10,200,185,0.45)] transition-all hover:brightness-125 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                        className="group relative block w-full overflow-hidden bg-[linear-gradient(180deg,#0b3c48_0%,#06222c_55%,#041820_100%)] py-3 sm:py-3.5 font-display text-[13px] sm:text-base font-bold uppercase tracking-[0.18em] sm:tracking-[0.25em] text-[#cdfafa] shadow-[inset_0_0_22px_rgba(10,200,185,0.45)] transition-all hover:brightness-125 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
                       >
                         <span
                           aria-hidden
                           className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent"
                           style={{ animation: "summonShine 3.2s ease-in-out 1s infinite" }}
                         />
-                        <span className="relative">{submitting ? "Locking in..." : "Accept"}</span>
+                        <span className="relative">
+                          {submitting ? "Locking in..." : "Lock In & Generate Summoner Pass"}
+                        </span>
                       </button>
                     </div>
-                    <button
-                      disabled={submitting}
-                      onClick={() => submitRsvp("declined")}
-                      className="mt-3 font-hud text-[11px] uppercase tracking-[0.3em] text-[#a09b8c] transition-colors hover:text-rose-300 disabled:opacity-50 cursor-pointer"
-                    >
-                      Decline
-                    </button>
                   </div>
                 </>
               ) : (
@@ -287,6 +450,28 @@ export default function RsvpStage() {
                       ? `Milind & Tien have been notified (${result.notifiedVia.join(" + ")}).`
                       : "Your RSVP was recorded! Copy below to text Milind & Tien."}
                   </p>
+
+                  {/* Summoner Pass details */}
+                  <div
+                    style={rise(4)}
+                    className="mt-4 w-full rounded-lg border border-[#463714]/70 bg-[#010a13]/70 p-3.5 text-left space-y-1.5"
+                  >
+                    <Row label="Gamer Tag" value={gamerTag} accent />
+                    <Row label="Character" value={cosplay || "Mystery Champion"} />
+                    {hasPlusOne && (plusOneName || plusOneTag) && (
+                      <>
+                        <div className="!mt-2.5 pt-2 border-t border-[#463714]/50">
+                          <span className="font-hud text-[9px] uppercase tracking-[0.22em] text-[#0ac8b9]">
+                            Duo partner (+1)
+                          </span>
+                        </div>
+                        <Row label="+1 Name" value={plusOneName || "Guest +1"} />
+                        <Row label="+1 Gamer Tag" value={plusOneTag || "TBD"} accent />
+                        <Row label="+1 Character" value={plusOneCosplay || "Mystery"} />
+                      </>
+                    )}
+                    {note && <Row label="Note" value={note} />}
+                  </div>
 
                   {result.status === "accepted" && (
                     <div style={rise(4)} className="mt-5 grid w-full grid-cols-2 gap-2">
@@ -346,6 +531,20 @@ function Ornament({ style }: { style?: React.CSSProperties }) {
       <span className="h-2 w-2 rotate-45 bg-[#c8aa6e]" />
       <span className="h-1.5 w-1.5 rotate-45 border border-[#c8aa6e]" />
       <span className="h-px flex-1 bg-gradient-to-l from-transparent to-[#c8aa6e]" />
+    </div>
+  );
+}
+
+/** A label/value row in the post-submit Summoner Pass summary. */
+function Row({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="shrink-0 font-hud text-[9px] uppercase tracking-[0.2em] text-[#a09b8c]">{label}</span>
+      <span
+        className={`truncate text-xs sm:text-sm font-semibold ${accent ? "text-[#0ac8b9]" : "text-[#f0e6d2]"}`}
+      >
+        {value}
+      </span>
     </div>
   );
 }
