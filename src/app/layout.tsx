@@ -9,9 +9,9 @@ const chakraPetch = Chakra_Petch({
 });
 
 export const metadata: Metadata = {
-  title: "CHRISTMAS PARTY: LoL x GTA Gaming Theme | Hosted by Milind & Tien",
+  title: "NEW YEAR'S HOUSE PARTY: LoL x GTA Gaming Theme | Hosted by Milind & Tien",
   description:
-    "You're invited to Milind & Tien's Christmas party, with a League of Legends x GTA gaming theme, on Jan 9th at 5:00 PM in Lynnwood, WA.",
+    "You're invited to Milind & Tien's New Year's house party, with a League of Legends x GTA gaming theme, on Jan 9th at 5:00 PM in Lynnwood, WA.",
 };
 
 export default function RootLayout({

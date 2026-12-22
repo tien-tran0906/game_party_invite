@@ -142,7 +142,7 @@ export default function Map3DScene() {
       scene.add(line);
     }
 
-    // --- PARTY HQ LOCATION BEACON (Apt 26-203) ---
+    // --- PARTY HQ LOCATION BEACON (Apt 28-103) ---
     const pinGroup = new THREE.Group();
     pinGroup.position.set(-0.03, 0.06, 0.3);
     scene.add(pinGroup);

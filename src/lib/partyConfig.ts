@@ -14,7 +14,7 @@ export interface FoodItem {
 }
 
 export const PARTY_CONFIG = {
-  title: "CHRISTMAS PARTY",
+  title: "NEW YEAR'S HOUSE PARTY",
   subtitle: "LOL × GTA • GAMING THEME",
   hosts: "Milind & Tien",
   dateDisplay: "Saturday, January 9th",
@@ -24,8 +24,8 @@ export const PARTY_CONFIG = {
   // Used for calendar invites. Assumed end time: 11:00 PM PST (6 hours).
   durationHours: 6,
   location: {
-    shortName: "Apt 26-203 • Lynnwood",
-    fullAddress: "15001 35th Ave W, Apt 26-203, Lynnwood, WA 98087",
+    shortName: "Apt 28-103 • Lynnwood",
+    fullAddress: "15001 35th Ave W, Apt 28-103, Lynnwood, WA 98087",
     mapsUrl:
       "https://www.google.com/maps/search/?api=1&query=15001+35th+Ave+W+Lynnwood+WA+98087",
   },
@@ -34,51 +34,51 @@ export const PARTY_CONFIG = {
     {
       id: "spring-rolls",
       code: "01",
-      name: "Crispy Spring Rolls",
-      gtaTitle: "GOLDEN DRAGON ROLLS",
-      subtitle: "STARTER • HAND-ROLLED",
+      name: "Bacon-Wrapped Sausages & Pastry Bites",
+      gtaTitle: "WELCOME DROP: BACON & BITES",
+      subtitle: "APPETIZERS • WITH WELCOME DRINKS",
       description:
-        "Golden, shattering-crisp wrappers packed with seasoned glass noodles, shredded veggies, and aromatic herbs. Served hot with sweet chili dipping sauce.",
-      chefNote: "Tien's signature crunch — perfect fuel between Rift matches.",
+        "Smoky bacon-wrapped sausages straight off the grill, plus flaky chicken, pesto & cream cheese pastry bites — passed around with your first round of welcome drinks.",
+      chefNote: "Grab a drink, grab a bite — the lobby's open.",
       accentColor: "#f59e0b",
       stats: [
         { label: "CRUNCH", value: 98 },
         { label: "FLAVOR", value: 94 },
-        { label: "SPEED BUFF", value: 88 },
+        { label: "DRINK PAIRING", value: 88 },
         { label: "CO-OP SHARE", value: 95 },
       ],
     },
     {
       id: "pasta",
       code: "02",
-      name: "Homemade Pasta",
-      gtaTitle: "VICE CITY RIGATONI",
-      subtitle: "MAIN COURSE • SLOW-SIMMERED",
+      name: "Chicken Biryani & Taco Bar",
+      gtaTitle: "SPICE DISTRICT BIRYANI + TACO BAR",
+      subtitle: "MAIN COURSE • BUILD YOUR OWN",
       description:
-        "Al dente pasta tossed in a rich, velvety garlic-herb sauce with caramelized aromatics, cracked black pepper, and freshly grated parmesan.",
+        "Fragrant chicken biryani layered with saffron rice, paired with a build-your-own taco bar loaded with all the fixings — pick a lane or load up both.",
       chefNote: "Milind's heavy-hitter main — guaranteed 5-star wanted level.",
       accentColor: "#ff2e93",
       stats: [
         { label: "RICHNESS", value: 96 },
-        { label: "HP RESTORE", value: 100 },
-        { label: "CARB SHIELD", value: 92 },
+        { label: "SPICE LEVEL", value: 90 },
+        { label: "TACO SHIELD", value: 92 },
         { label: "AURA", value: 90 },
       ],
     },
     {
       id: "flan",
       code: "03",
-      name: "Caramel Flan",
-      gtaTitle: "HEXTECH GOLD FLAN",
-      subtitle: "DESSERT • SILKY CUSTARD",
+      name: "Brownies & Ice Cream",
+      gtaTitle: "VICTORY SCREEN SUNDAE",
+      subtitle: "DESSERT • SCOOP IT UP",
       description:
-        "Velvety vanilla-bean baked custard crowned with a glossy, bittersweet dark amber caramel glaze that melts on the tongue.",
+        "Warm fudge brownies topped with a generous scoop of ice cream — the victory lap after Baron's been served.",
       chefNote: "Victory screen dessert. Smooth enough to tilt your enemies.",
       accentColor: "#0ac8b9",
       stats: [
-        { label: "SILKINESS", value: 99 },
+        { label: "FUDGE FACTOR", value: 99 },
         { label: "SWEETNESS", value: 91 },
-        { label: "CARAMEL DRIP", value: 97 },
+        { label: "SCOOP STACK", value: 97 },
         { label: "VICTORY GG", value: 100 },
       ],
     },
