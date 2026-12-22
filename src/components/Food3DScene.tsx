@@ -9,7 +9,7 @@ interface Food3DSceneProps {
   selectedId: FoodItem["id"];
 }
 
-function buildSpringRollsModel(): THREE.Group {
+function buildAppetizerModel(): THREE.Group {
   const group = new THREE.Group();
 
   // Ceramic plate
@@ -21,203 +21,287 @@ function buildSpringRollsModel(): THREE.Group {
   plate.receiveShadow = true;
   group.add(plate);
 
-  // Crispy wrapper texture
-  const rollMat = new THREE.MeshStandardMaterial({
-    color: 0xd97706,
-    roughness: 0.58,
-    metalness: 0.08,
-  });
-  const fillingMat = new THREE.MeshStandardMaterial({
-    color: 0x4ade80,
-    roughness: 0.7,
-  });
+  // Tien's bacon-wrapped frankies
+  const frankMat = new THREE.MeshStandardMaterial({ color: 0xd98a6b, roughness: 0.55 });
+  const baconMat = new THREE.MeshStandardMaterial({ color: 0x8a2e18, roughness: 0.42, metalness: 0.05 });
 
-  const createRoll = (x: number, y: number, z: number, ry: number, rz = 0) => {
-    const r = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 1.65, 20), rollMat);
+  const createFrank = (x: number, y: number, z: number, ry: number, rz = 0) => {
+    const f = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.95, 6, 14), frankMat);
     body.rotation.z = Math.PI / 2;
     body.castShadow = true;
-    r.add(body);
+    f.add(body);
 
-    // Filling visible at ends
-    const end1 = new THREE.Mesh(new THREE.CircleGeometry(0.19, 16), fillingMat);
-    end1.rotation.y = Math.PI / 2;
-    end1.position.x = 0.83;
-    r.add(end1);
+    // Bacon spiral wrap
+    for (let i = 0; i < 4; i++) {
+      const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.05, 6, 16), baconMat);
+      wrap.rotation.y = Math.PI / 2.4;
+      wrap.position.x = -0.42 + i * 0.28;
+      f.add(wrap);
+    }
 
-    const end2 = new THREE.Mesh(new THREE.CircleGeometry(0.19, 16), fillingMat);
-    end2.rotation.y = -Math.PI / 2;
-    end2.position.x = -0.83;
-    r.add(end2);
-
-    r.position.set(x, y, z);
-    r.rotation.y = ry;
-    r.rotation.z = rz;
-    group.add(r);
+    f.position.set(x, y, z);
+    f.rotation.y = ry;
+    f.rotation.z = rz;
+    group.add(f);
   };
 
-  createRoll(-0.15, 0.36, 0.28, 0.25);
-  createRoll(-0.15, 0.36, -0.26, 0.25);
-  createRoll(-0.15, 0.74, 0.02, 0.25, 0.04);
+  createFrank(-0.55, 0.34, 0.3, 0.2);
+  createFrank(-0.55, 0.34, -0.22, -0.15);
+  createFrank(-0.55, 0.62, 0.04, 0.05, 0.03);
+
+  // Milind's puff pastry bites, each with a dab of pesto
+  const pastryMat = new THREE.MeshStandardMaterial({ color: 0xeab676, roughness: 0.5 });
+  const pestoMat = new THREE.MeshStandardMaterial({ color: 0x4d7c2e, roughness: 0.6 });
+
+  const createPastry = (x: number, z: number, scale = 1) => {
+    const p = new THREE.Group();
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), pastryMat);
+    puff.scale.set(1, 0.62, 1);
+    puff.castShadow = true;
+    p.add(puff);
+
+    const dab = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), pestoMat);
+    dab.position.y = 0.17;
+    p.add(dab);
+
+    p.position.set(x, 0.3, z);
+    p.scale.setScalar(scale);
+    group.add(p);
+  };
+
+  createPastry(0.55, 0.42);
+  createPastry(0.85, 0.02, 0.92);
+  createPastry(0.55, -0.4, 0.95);
 
   // Sweet chili dipping bowl
   const bowl = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.45, 0.3, 0.28, 24),
+    new THREE.CylinderGeometry(0.4, 0.28, 0.26, 24),
     new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.25 })
   );
-  bowl.position.set(0.9, 0.25, -0.55);
+  bowl.position.set(0.05, 0.24, -0.9);
   bowl.castShadow = true;
   group.add(bowl);
 
   const sauce = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.39, 0.39, 0.05, 24),
+    new THREE.CylinderGeometry(0.34, 0.34, 0.05, 24),
     new THREE.MeshStandardMaterial({
       color: 0xdc2626,
       roughness: 0.12,
       metalness: 0.2,
     })
   );
-  sauce.position.set(0.9, 0.37, -0.55);
+  sauce.position.set(0.05, 0.35, -0.9);
   group.add(sauce);
 
   return group;
 }
 
-function buildPastaModel(): THREE.Group {
+function buildMainCourseModel(): THREE.Group {
   const group = new THREE.Group();
 
-  // Deep stoneware pasta bowl
-  const bowlOuter = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.65, 0.95, 0.72, 36),
-    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.22, metalness: 0.05 })
+  // Shared serving tray
+  const tray = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.85, 1.5, 0.12, 44),
+    new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.35, metalness: 0.25 })
   );
-  bowlOuter.position.y = 0.36;
-  bowlOuter.castShadow = true;
-  bowlOuter.receiveShadow = true;
-  group.add(bowlOuter);
+  tray.position.y = 0.06;
+  tray.receiveShadow = true;
+  group.add(tray);
 
-  // Rich sauce base
-  const saucePool = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.38, 1.38, 0.12, 32),
-    new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.22, metalness: 0.15 })
+  // --- Chicken biryani bowl (left) ---
+  const bowl = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.85, 0.62, 0.42, 32),
+    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2, metalness: 0.05 })
   );
-  saucePool.position.y = 0.62;
-  group.add(saucePool);
+  bowl.position.set(-0.75, 0.33, 0.05);
+  bowl.castShadow = true;
+  bowl.receiveShadow = true;
+  group.add(bowl);
 
-  // Coiled pasta strands & rigatoni tubes
-  const pastaMat = new THREE.MeshStandardMaterial({
-    color: 0xfbbf24,
-    roughness: 0.42,
-    metalness: 0.05,
-  });
-
-  for (let i = 0; i < 6; i++) {
-    const torus = new THREE.Mesh(
-      new THREE.TorusGeometry(0.45 + (i % 3) * 0.22, 0.085, 10, 28),
-      pastaMat
+  // Saffron & plain rice grains
+  const riceMatA = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.5 });
+  const riceMatB = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 });
+  for (let i = 0; i < 26; i++) {
+    const grain = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.035, 0.1, 3, 6),
+      i % 4 === 0 ? riceMatB : riceMatA
     );
-    torus.rotation.x = Math.PI / 2 + (Math.random() - 0.5) * 0.35;
-    torus.rotation.y = (Math.random() - 0.5) * 0.4;
-    torus.position.set(
-      (Math.random() - 0.5) * 0.35,
-      0.7 + i * 0.05,
-      (Math.random() - 0.5) * 0.35
-    );
-    torus.castShadow = true;
-    group.add(torus);
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.random() * 0.55;
+    grain.position.set(-0.75 + Math.cos(a) * r, 0.58 + Math.random() * 0.08, 0.05 + Math.sin(a) * r);
+    grain.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+    group.add(grain);
   }
 
-  // Fresh basil leaves on top
-  const basilMat = new THREE.MeshStandardMaterial({
-    color: 0x16a34a,
-    roughness: 0.5,
-    side: THREE.DoubleSide,
-  });
-  for (let i = 0; i < 4; i++) {
-    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), basilMat);
-    leaf.scale.set(1.3, 0.18, 0.8);
-    leaf.position.set(
-      Math.cos((i * Math.PI) / 2) * 0.28,
-      1.03,
-      Math.sin((i * Math.PI) / 2) * 0.28
-    );
-    leaf.rotation.y = i * 1.1;
-    leaf.rotation.z = 0.25;
+  // Chicken chunks
+  const chickenMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.55 });
+  for (let i = 0; i < 5; i++) {
+    const chunk = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 7), chickenMat);
+    const a = (i / 5) * Math.PI * 2;
+    chunk.position.set(-0.75 + Math.cos(a) * 0.3, 0.64, 0.05 + Math.sin(a) * 0.3);
+    chunk.scale.set(1, 0.7, 1);
+    chunk.castShadow = true;
+    group.add(chunk);
+  }
+
+  // Mint garnish
+  const mintMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5, side: THREE.DoubleSide });
+  for (let i = 0; i < 3; i++) {
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), mintMat);
+    leaf.scale.set(1.4, 0.15, 0.7);
+    leaf.position.set(-0.75 + (i - 1) * 0.12, 0.68, 0.05);
+    leaf.rotation.y = i * 0.8;
     group.add(leaf);
+  }
+
+  // --- Build-your-own taco (right) ---
+  const shellMat = new THREE.MeshStandardMaterial({ color: 0xe8b86d, roughness: 0.55, side: THREE.DoubleSide });
+  const panelGeo = new THREE.BoxGeometry(0.95, 0.5, 0.035);
+
+  const leftPanel = new THREE.Mesh(panelGeo, shellMat);
+  leftPanel.position.set(0.75, 0.42, -0.19);
+  leftPanel.rotation.x = -0.9;
+  leftPanel.castShadow = true;
+  group.add(leftPanel);
+
+  const rightPanel = new THREE.Mesh(panelGeo, shellMat);
+  rightPanel.position.set(0.75, 0.42, 0.19);
+  rightPanel.rotation.x = 0.9;
+  rightPanel.castShadow = true;
+  group.add(rightPanel);
+
+  // Taco fillings, layered inside the shell's V
+  const beefMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.6 });
+  const beef = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.75, 16), beefMat);
+  beef.rotation.z = Math.PI / 2;
+  beef.scale.set(1, 1, 0.5);
+  beef.position.set(0.75, 0.33, 0);
+  group.add(beef);
+
+  const lettuceMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.6, side: THREE.DoubleSide });
+  const lettuce = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.07, 6, 20, Math.PI), lettuceMat);
+  lettuce.rotation.x = Math.PI / 2;
+  lettuce.rotation.z = Math.PI / 2;
+  lettuce.position.set(0.75, 0.46, 0.02);
+  group.add(lettuce);
+
+  const cheeseMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
+  for (let i = 0; i < 6; i++) {
+    const shred = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.02, 0.04), cheeseMat);
+    shred.position.set(0.75 + (Math.random() - 0.5) * 0.55, 0.52, (Math.random() - 0.5) * 0.2);
+    shred.rotation.y = Math.random() * Math.PI;
+    group.add(shred);
+  }
+
+  const tomatoMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 });
+  for (let i = 0; i < 3; i++) {
+    const dice = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), tomatoMat);
+    dice.position.set(0.56 + i * 0.18, 0.56, -0.03 + (i % 2) * 0.06);
+    dice.rotation.y = i;
+    group.add(dice);
   }
 
   return group;
 }
 
-function buildFlanModel(): THREE.Group {
+function buildDessertModel(): THREE.Group {
   const group = new THREE.Group();
 
-  // Porcelain dessert plate
+  // Base plate
   const plate = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.65, 1.25, 0.12, 40),
+    new THREE.CylinderGeometry(1.5, 1.15, 0.1, 40),
     new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.15, metalness: 0.08 })
   );
-  plate.position.y = 0.06;
+  plate.position.y = 0.05;
   plate.receiveShadow = true;
   group.add(plate);
 
-  // Caramel pool on plate
-  const caramelPool = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.18, 1.2, 0.04, 36),
-    new THREE.MeshStandardMaterial({
-      color: 0x78350f,
-      roughness: 0.08,
-      metalness: 0.25,
-    })
-  );
-  caramelPool.position.y = 0.13;
-  group.add(caramelPool);
-
-  // Silky custard body (slightly tapered cylinder)
-  const custard = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.76, 0.92, 0.88, 36),
-    new THREE.MeshStandardMaterial({
-      color: 0xfde68a,
-      roughness: 0.22,
-      metalness: 0.05,
-    })
-  );
-  custard.position.y = 0.58;
-  custard.castShadow = true;
-  group.add(custard);
-
-  // Glossy dark-amber caramel glaze cap
-  const caramelCap = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.77, 0.78, 0.16, 36),
-    new THREE.MeshStandardMaterial({
-      color: 0x92400e,
-      roughness: 0.06,
-      metalness: 0.3,
-    })
-  );
-  caramelCap.position.y = 0.99;
-  group.add(caramelCap);
-
-  // Caramel drips running down the custard sides
-  const dripMat = new THREE.MeshStandardMaterial({
-    color: 0x78350f,
+  // Glass parfait cup walls (transparent)
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0xe0f2fe,
+    transparent: true,
+    opacity: 0.22,
     roughness: 0.08,
-    metalness: 0.25,
+    transmission: 0.55,
+    thickness: 0.3,
   });
-  for (let i = 0; i < 8; i++) {
-    const angle = (i / 8) * Math.PI * 2;
-    const dripH = 0.3 + (i % 3) * 0.16;
-    const drip = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.045, dripH, 6, 10),
-      dripMat
-    );
-    drip.position.set(
-      Math.cos(angle) * 0.78,
-      0.95 - dripH / 2,
-      Math.sin(angle) * 0.78
-    );
-    group.add(drip);
+  const glass = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.58, 0.42, 1.2, 28, 1, true),
+    glassMat
+  );
+  glass.position.y = 0.72;
+  group.add(glass);
+
+  const glassBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 28), glassMat);
+  glassBase.position.y = 0.13;
+  group.add(glassBase);
+
+  // Layered fill: granola, yogurt, fruit, yogurt, granola — radii match across
+  // boundaries so each layer sits flush against the next with no visible seam.
+  const granolaMat = new THREE.MeshStandardMaterial({ color: 0x92653a, roughness: 0.75 });
+  const yogurtMat = new THREE.MeshStandardMaterial({ color: 0xfdfaf5, roughness: 0.25 });
+  const berryMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.35 });
+  const mangoMat = new THREE.MeshStandardMaterial({ color: 0xfb923c, roughness: 0.4 });
+
+  const layer = (y: number, h: number, rTop: number, rBottom: number, mat: THREE.Material) => {
+    const l = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBottom, h, 26), mat);
+    l.position.y = y;
+    group.add(l);
+  };
+
+  layer(0.22, 0.14, 0.4, 0.42, granolaMat);
+  layer(0.38, 0.18, 0.44, 0.4, yogurtMat);
+  layer(0.52, 0.1, 0.46, 0.44, berryMat);
+  layer(0.63, 0.12, 0.48, 0.46, yogurtMat);
+  layer(0.74, 0.1, 0.5, 0.48, granolaMat);
+
+  // Swirl of yogurt piled on top
+  const swirl = new THREE.Mesh(
+    new THREE.SphereGeometry(0.42, 20, 14, 0, Math.PI * 2, 0, Math.PI / 1.7),
+    yogurtMat
+  );
+  swirl.position.y = 0.88;
+  swirl.castShadow = true;
+  group.add(swirl);
+
+  // Fresh berries & mango scattered on top
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const berry = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 7), i % 2 === 0 ? berryMat : mangoMat);
+    berry.position.set(Math.cos(a) * 0.26, 1.1 + (i % 2) * 0.03, Math.sin(a) * 0.26);
+    group.add(berry);
   }
+
+  // Granola crumbs on top
+  for (let i = 0; i < 8; i++) {
+    const crumb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), granolaMat);
+    crumb.position.set((Math.random() - 0.5) * 0.6, 1.04 + Math.random() * 0.08, (Math.random() - 0.5) * 0.6);
+    crumb.rotation.set(Math.random(), Math.random(), Math.random());
+    group.add(crumb);
+  }
+
+  // Mint leaf garnish
+  const mintMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5, side: THREE.DoubleSide });
+  const mint = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), mintMat);
+  mint.scale.set(1.3, 0.16, 0.8);
+  mint.position.set(0.1, 1.14, -0.1);
+  mint.rotation.y = 0.6;
+  group.add(mint);
+
+  // Spoon resting against the rim
+  const spoonMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.75 });
+  const spoonHandle = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.85, 4, 8), spoonMat);
+  spoonHandle.position.set(0.55, 1.15, 0.3);
+  spoonHandle.rotation.z = Math.PI / 3.2;
+  spoonHandle.rotation.x = -0.25;
+  group.add(spoonHandle);
+
+  const spoonHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), spoonMat);
+  spoonHead.scale.set(1, 0.55, 0.7);
+  spoonHead.position.set(0.74, 1.52, 0.47);
+  spoonHead.rotation.z = Math.PI / 3.2;
+  group.add(spoonHead);
 
   return group;
 }
@@ -301,9 +385,9 @@ export default function Food3DScene({ selectedId }: Food3DSceneProps) {
     scene.add(stageGroup);
 
     const models: Record<FoodItem["id"], THREE.Group> = {
-      "spring-rolls": buildSpringRollsModel(),
-      pasta: buildPastaModel(),
-      flan: buildFlanModel(),
+      "spring-rolls": buildAppetizerModel(),
+      pasta: buildMainCourseModel(),
+      flan: buildDessertModel(),
     };
     Object.values(models).forEach((m) => {
       m.visible = false;

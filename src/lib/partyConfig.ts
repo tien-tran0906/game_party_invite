@@ -34,11 +34,11 @@ export const PARTY_CONFIG = {
     {
       id: "spring-rolls",
       code: "01",
-      name: "Bacon-Wrapped Sausages & Pastry Bites",
+      name: "Bacon-Wrapped Frankies & Puff Pastry Bites",
       gtaTitle: "WELCOME DROP: BACON & BITES",
       subtitle: "APPETIZERS • WITH WELCOME DRINKS",
       description:
-        "Smoky bacon-wrapped sausages straight off the grill, plus flaky chicken, pesto & cream cheese pastry bites — passed around with your first round of welcome drinks.",
+        "Tien's smoky bacon-wrapped frankies straight off the grill, plus Milind's flaky puff pastry bites — passed around with your first round of welcome drinks.",
       chefNote: "Grab a drink, grab a bite — the lobby's open.",
       accentColor: "#f59e0b",
       stats: [
@@ -60,7 +60,7 @@ export const PARTY_CONFIG = {
       accentColor: "#ff2e93",
       stats: [
         { label: "RICHNESS", value: 96 },
-        { label: "SPICE LEVEL", value: 90 },
+        { label: "SPICE LEVEL", value: 80 },
         { label: "TACO SHIELD", value: 92 },
         { label: "AURA", value: 90 },
       ],
@@ -68,17 +68,17 @@ export const PARTY_CONFIG = {
     {
       id: "flan",
       code: "03",
-      name: "Brownies & Ice Cream",
-      gtaTitle: "VICTORY SCREEN SUNDAE",
-      subtitle: "DESSERT • SCOOP IT UP",
+      name: "Yogurt Parfait Bowl",
+      gtaTitle: "VICTORY SCREEN PARFAIT",
+      subtitle: "DESSERT • LAYERED & LIGHT",
       description:
-        "Warm fudge brownies topped with a generous scoop of ice cream — the victory lap after Baron's been served.",
-      chefNote: "Victory screen dessert. Smooth enough to tilt your enemies.",
+        "Creamy yogurt layered with fresh fruit and crunchy granola — a lighter victory lap after Baron's been served.",
+      chefNote: "Victory screen dessert — light, fresh, and still tilts your enemies.",
       accentColor: "#0ac8b9",
       stats: [
-        { label: "FUDGE FACTOR", value: 99 },
-        { label: "SWEETNESS", value: 91 },
-        { label: "SCOOP STACK", value: 97 },
+        { label: "CREAMINESS", value: 99 },
+        { label: "SWEETNESS", value: 85 },
+        { label: "GRANOLA CRUNCH", value: 97 },
         { label: "VICTORY GG", value: 100 },
       ],
     },
