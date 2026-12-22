@@ -317,6 +317,17 @@ body {
   50% { opacity: 1; }
 }
 
+/* ---------- Dress up holographic carousel ---------- */
+.cyber-floor {
+  background-image:
+    linear-gradient(to right, rgba(10, 200, 185, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 46, 147, 0.1) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 20%, rgba(10, 200, 185, 0.1) 0%, transparent 60%),
+    radial-gradient(ellipse at center, transparent 35%, rgba(6, 8, 18, 0.95) 85%);
+  background-size: 34px 34px, 34px 34px, 100% 100%, 100% 100%;
+  animation: queuePulse 5s ease-in-out infinite;
+}
+
 /* ---------- Dress up hologram ---------- */
 @keyframes holoBeamFlicker {
   0%, 100% { opacity: 0.85; }

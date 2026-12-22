@@ -1,25 +1,74 @@
+import type { LucideIcon } from "lucide-react";
+import { Zap, Sparkles, Shield, Flame, Car } from "lucide-react";
+
 /**
- * Characters shown on the "dress up" hologram. Drop each image into
- * public/images/dressup/ with the file name below. Missing files are skipped.
+ * Costumes shown on the holographic dress-up carousel.
  *
- * Best results: a full-body PNG with a transparent background ("render" or "cutout").
- * Set `cutout: false` for images with a background; their edges get faded out instead.
+ * `src` is optional: drop a full-body cutout PNG (transparent background) into
+ * public/images/dressup/ with that file name and the card switches from the
+ * holo-emblem placeholder to the real photo automatically. Until then, the
+ * `icon` + `accent` render a stylized holographic ID card instead.
  */
 export interface Costume {
   id: string;
   name: string;
   game: string;
-  src: string;
-  cutout: boolean;
+  tagline: string;
   accent: string;
+  icon: LucideIcon;
+  src?: string;
+  cutout?: boolean;
 }
 
 export const COSTUMES: Costume[] = [
-  { id: "jinx", name: "Jinx", game: "League of Legends", src: "/images/dressup/jinx.png", cutout: true, accent: "#ff2e93" },
-  { id: "jason-lucia", name: "Jason & Lucia", game: "GTA VI", src: "/images/crew-poster.jpg", cutout: false, accent: "#c77dff" },
-  { id: "mario", name: "Mario", game: "Super Mario", src: "/images/dressup/mario.png", cutout: true, accent: "#ef4444" },
-  { id: "ahri", name: "Ahri", game: "League of Legends", src: "/images/dressup/ahri.png", cutout: true, accent: "#c8aa6e" },
-  { id: "link", name: "Link", game: "The Legend of Zelda", src: "/images/dressup/link.png", cutout: true, accent: "#4ade80" },
-  { id: "galio", name: "Galio", game: "League of Legends", src: "/images/dressup/galio.png", cutout: true, accent: "#f7e48a" },
-  { id: "pikachu", name: "Pikachu", game: "Pokémon", src: "/images/dressup/pikachu.png", cutout: true, accent: "#facc15" },
+  {
+    id: "jinx",
+    name: "Jinx",
+    game: "League of Legends",
+    tagline: "Zaun's Loose Cannon",
+    accent: "#ff2e93",
+    icon: Zap,
+    src: "/images/dressup/jinx.png",
+    cutout: true,
+  },
+  {
+    id: "jason-lucia",
+    name: "Jason & Lucia",
+    game: "Grand Theft Auto VI",
+    tagline: "Vice City Duo",
+    accent: "#9d4edd",
+    icon: Flame,
+    src: "/images/crew-poster.jpg",
+    cutout: false,
+  },
+  {
+    id: "ahri",
+    name: "Ahri",
+    game: "League of Legends",
+    tagline: "Nine-Tailed Idol",
+    accent: "#c8aa6e",
+    icon: Sparkles,
+    src: "/images/dressup/ahri.png",
+    cutout: true,
+  },
+  {
+    id: "franklin",
+    name: "Franklin",
+    game: "Grand Theft Auto V",
+    tagline: "Los Santos OG",
+    accent: "#4ade80",
+    icon: Car,
+    src: "/images/dressup/franklin.png",
+    cutout: true,
+  },
+  {
+    id: "vi",
+    name: "Vi",
+    game: "League of Legends",
+    tagline: "Piltover Enforcer",
+    accent: "#0ac8b9",
+    icon: Shield,
+    src: "/images/dressup/vi.png",
+    cutout: true,
+  },
 ];
