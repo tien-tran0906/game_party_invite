@@ -27,6 +27,7 @@ export default function RsvpStage() {
   const [plusOneTag, setPlusOneTag] = useState("");
   const [plusOneCosplay, setPlusOneCosplay] = useState("");
   const [note, setNote] = useState("");
+  const [selected, setSelected] = useState<"accepted" | "declined" | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{
@@ -385,19 +386,14 @@ export default function RsvpStage() {
 
                   {/* Submit */}
                   <div style={rise(6)} className="mt-5 flex items-stretch gap-2">
-                    <button
-                      type="button"
-                      disabled={submitting}
-                      onClick={() => submitRsvp("declined")}
-                      className="shrink-0 rounded-lg border border-rose-400/50 bg-rose-500/10 px-3.5 font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider text-rose-200 transition-colors hover:bg-rose-500/20 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
-                    >
-                      AFK / Can&apos;t Attend
-                    </button>
                     <div className="flex-1 p-[2px] bg-gradient-to-b from-[#f0e6d2] via-[#c8aa6e] to-[#785a28]" style={{ clipPath: HEX_CLIP }}>
                       <button
                         type="button"
                         disabled={submitting}
-                        onClick={() => submitRsvp("accepted")}
+                        onClick={() => {
+                          setSelected("accepted");
+                          submitRsvp("accepted");
+                        }}
                         style={{ clipPath: HEX_CLIP }}
                         className="group relative block w-full overflow-hidden bg-[linear-gradient(180deg,#0b3c48_0%,#06222c_55%,#041820_100%)] py-3 sm:py-3.5 font-display text-[13px] sm:text-base font-bold uppercase tracking-[0.18em] sm:tracking-[0.25em] text-[#cdfafa] shadow-[inset_0_0_22px_rgba(10,200,185,0.45)] transition-all hover:brightness-125 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
                       >
@@ -407,7 +403,34 @@ export default function RsvpStage() {
                           style={{ animation: "summonShine 3.2s ease-in-out 1s infinite" }}
                         />
                         <span className="relative">
-                          {submitting ? "Locking in..." : "Lock In & Generate Summoner Pass"}
+                          {submitting && selected === "accepted" ? "Accepting..." : "Accept Quest"}
+                        </span>
+                      </button>
+                    </div>
+                    <div
+                      className={`flex-1 p-[2px] transition-colors ${
+                        selected === "declined"
+                          ? "bg-gradient-to-b from-rose-300 via-rose-500 to-rose-800"
+                          : "bg-gradient-to-b from-[#463714] via-[#463714] to-[#2a2410]"
+                      }`}
+                      style={{ clipPath: HEX_CLIP }}
+                    >
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => {
+                          setSelected("declined");
+                          submitRsvp("declined");
+                        }}
+                        style={{ clipPath: HEX_CLIP }}
+                        className={`relative block w-full overflow-hidden py-3 sm:py-3.5 font-display text-[13px] sm:text-base font-bold uppercase tracking-[0.18em] sm:tracking-[0.25em] transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer ${
+                          selected === "declined"
+                            ? "bg-gradient-to-br from-rose-500/80 via-rose-600/70 to-rose-900/80 text-[#fff1f2] shadow-[inset_0_0_22px_rgba(244,63,94,0.45)]"
+                            : "bg-transparent text-[#a09b8c] hover:text-rose-200 hover:bg-rose-500/5"
+                        }`}
+                      >
+                        <span className="relative">
+                          {submitting && selected === "declined" ? "Submitting..." : "AFK / Can't Attend"}
                         </span>
                       </button>
                     </div>
