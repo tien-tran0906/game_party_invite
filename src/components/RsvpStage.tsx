@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, X, Copy, CalendarPlus, Download, Info } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { PARTY_CONFIG } from "@/lib/partyConfig";
 import { soundEngine } from "@/lib/soundEffects";
 import SummonIntro from "@/components/SummonIntro";
@@ -152,6 +153,17 @@ export default function RsvpStage() {
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
+
+  // Self-contained pass link — the guest's info travels in the URL itself, so
+  // scanning the QR needs no server lookup or stored guest list.
+  const passUrl =
+    result?.status === "accepted" && typeof window !== "undefined"
+      ? `${window.location.origin}/pass?${new URLSearchParams({
+          name,
+          gamerTag,
+          cosplay: cosplay || "Mystery Champion",
+        }).toString()}`
+      : "";
 
   // Staggered rise for the card's rows
   const rise = (i: number): React.CSSProperties => ({
@@ -478,6 +490,23 @@ export default function RsvpStage() {
                     )}
                     {note && <Row label="Note" value={note} />}
                   </div>
+
+                  {result.status === "accepted" && passUrl && (
+                    <div
+                      style={rise(4)}
+                      className="mt-5 flex w-full flex-col items-center gap-2 rounded-lg border border-[#0ac8b9]/30 bg-[#010a13]/70 p-4"
+                    >
+                      <span className="font-hud text-[9px] uppercase tracking-[0.22em] text-[#0ac8b9]">
+                        Scan for your Summoner Pass
+                      </span>
+                      <div className="rounded-md bg-white p-2">
+                        <QRCodeSVG value={passUrl} size={140} bgColor="#ffffff" fgColor="#010a13" level="M" />
+                      </div>
+                      <span className="font-hud text-[9px] text-[#a09b8c]">
+                        Opens your Summoner Pass on whichever phone scans it
+                      </span>
+                    </div>
+                  )}
 
                   {result.status === "accepted" && (
                     <div style={rise(4)} className="mt-5 grid w-full grid-cols-2 gap-2">
