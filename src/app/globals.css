@@ -305,9 +305,9 @@ body {
   from { opacity: 0; scale: 0.7; }
   to { opacity: 0.25; scale: 1; }
 }
-@keyframes summonTimer {
-  from { width: 100%; }
-  to { width: 0%; }
+@keyframes energyScan {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(420%); }
 }
 @keyframes summonShine {
   0% { transform: translateX(-120%) skewX(-12deg); }

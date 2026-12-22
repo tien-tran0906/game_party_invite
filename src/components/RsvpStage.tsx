@@ -19,7 +19,6 @@ const PLACE = PARTY_CONFIG.location.shortName.split("•").pop()?.trim() ?? "";
 const HEX_CLIP = "polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%)";
 
 export default function RsvpStage() {
-  const [attendance, setAttendance] = useState<"accepted" | "declined">("accepted");
   const [name, setName] = useState("");
   const [gamerTag, setGamerTag] = useState("");
   const [cosplay, setCosplay] = useState("");
@@ -83,7 +82,7 @@ export default function RsvpStage() {
 
   const handleIntroDone = useCallback(() => setShowIntro(false), []);
 
-  const submitRsvp = async () => {
+  const submitRsvp = async (status: "accepted" | "declined") => {
     if (!name.trim() || !gamerTag.trim()) {
       setError("Enter your name and gamer tag first!");
       return;
@@ -97,7 +96,7 @@ export default function RsvpStage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
-          status: attendance,
+          status,
           gamerTag: gamerTag.trim(),
           cosplay: cosplay.trim(),
           hasPlusOne,
@@ -112,14 +111,14 @@ export default function RsvpStage() {
         throw new Error(data.error || "Could not submit RSVP");
       }
 
-      if (attendance === "accepted") {
+      if (status === "accepted") {
         soundEngine.playAcceptLockIn();
       } else {
         soundEngine.playGtaSelect();
       }
 
       setResult({
-        status: attendance,
+        status,
         notifiedVia: data.notifiedVia || [],
       });
     } catch (e) {
@@ -231,48 +230,16 @@ export default function RsvpStage() {
                     ))}
                   </div>
 
-                  {/* Attendance selector */}
-                  <div style={rise(4)} className="mt-5 text-left">
-                    <span className="font-hud text-[10px] uppercase tracking-[0.25em] text-[#c8aa6e]">
-                      Will you answer the call?
-                    </span>
-                    <div className="mt-1.5 grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setAttendance("accepted")}
-                        className={`rounded-lg border px-3 py-2.5 text-center transition-colors cursor-pointer ${
-                          attendance === "accepted"
-                            ? "border-[#0ac8b9] bg-[#0ac8b9]/10 shadow-[0_0_14px_rgba(10,200,185,0.25)]"
-                            : "border-[#1e2328] bg-[#010a13] hover:border-[#463714]"
-                        }`}
-                      >
-                        <span className="block font-display text-sm sm:text-base font-bold text-[#f0e6d2]">
-                          Accepts Quest
-                        </span>
-                        <span className="block font-hud text-[10px] text-[#a09b8c] mt-0.5">I will be there!</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAttendance("declined")}
-                        className={`rounded-lg border px-3 py-2.5 text-center transition-colors cursor-pointer ${
-                          attendance === "declined"
-                            ? "border-rose-400 bg-rose-500/10 shadow-[0_0_14px_rgba(244,63,94,0.2)]"
-                            : "border-[#1e2328] bg-[#010a13] hover:border-[#463714]"
-                        }`}
-                      >
-                        <span className="block font-display text-sm sm:text-base font-bold text-[#f0e6d2]">
-                          AFK / Cannot Attend
-                        </span>
-                        <span className="block font-hud text-[10px] text-[#a09b8c] mt-0.5">Send regards</span>
-                      </button>
-                    </div>
-                  </div>
-
                   {/* Name + Gamer Tag */}
-                  <div style={rise(5)} className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-                    <label className="block">
-                      <span className="font-hud text-[10px] uppercase tracking-[0.25em] text-[#c8aa6e]">Your name *</span>
+                  <div style={rise(4)} className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+                    <div>
+                      <label htmlFor="rsvp-name" className="flex h-4 items-center gap-1">
+                        <span className="font-hud text-[10px] uppercase tracking-[0.25em] text-[#c8aa6e]">
+                          Your name *
+                        </span>
+                      </label>
                       <input
+                        id="rsvp-name"
                         type="text"
                         value={name}
                         onChange={(e) => {
@@ -282,9 +249,9 @@ export default function RsvpStage() {
                         placeholder="e.g., Alex Rivera"
                         className="mt-1 w-full border border-[#463714] bg-[#010a13] px-3 py-2.5 text-sm text-[#f0e6d2] placeholder:text-[#5b5a56] transition-colors focus:border-[#c8aa6e] focus:outline-none focus:shadow-[0_0_0_1px_rgba(10,200,185,0.35),0_0_18px_rgba(10,200,185,0.18)]"
                       />
-                    </label>
+                    </div>
                     <div>
-                      <label htmlFor="rsvp-gamer-tag" className="flex items-center gap-1">
+                      <label htmlFor="rsvp-gamer-tag" className="flex h-4 items-center gap-1">
                         <span className="font-hud text-[10px] uppercase tracking-[0.25em] text-[#0ac8b9]">
                           Gamer tag *
                         </span>
@@ -404,24 +371,33 @@ export default function RsvpStage() {
                     {error && <p className="mt-2 text-xs font-semibold text-rose-300">{error}</p>}
                   </div>
 
-                  {/* Accept window bar */}
+                  {/* Glowing energy bar */}
                   <div style={rise(6)} className="mt-5">
-                    <div className="relative h-[3px] w-full bg-[#1e2328]">
-                      <div
-                        className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#005a82] via-[#0ac8b9] to-[#cdfafa]"
-                        style={{ animation: "summonTimer 12s linear infinite" }}
-                      >
-                        <span className="absolute -right-1 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-white shadow-[0_0_10px_3px_rgba(10,200,185,0.9)]" />
-                      </div>
+                    <div className="relative h-[3px] w-full overflow-hidden rounded-full bg-[#1e2328] shadow-[0_0_10px_rgba(10,200,185,0.55)]">
+                      <div className="absolute inset-0 bg-gradient-to-r from-[#005a82] via-[#0ac8b9] to-[#cdfafa]" />
+                      <span
+                        aria-hidden
+                        className="absolute inset-y-0 left-0 w-1/4 bg-gradient-to-r from-transparent via-white/80 to-transparent"
+                        style={{ animation: "energyScan 2.4s ease-in-out infinite" }}
+                      />
                     </div>
                   </div>
 
                   {/* Submit */}
-                  <div style={rise(6)} className="mt-5">
-                    <div className="p-[2px] bg-gradient-to-b from-[#f0e6d2] via-[#c8aa6e] to-[#785a28]" style={{ clipPath: HEX_CLIP }}>
+                  <div style={rise(6)} className="mt-5 flex items-stretch gap-2">
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => submitRsvp("declined")}
+                      className="shrink-0 rounded-lg border border-rose-400/50 bg-rose-500/10 px-3.5 font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider text-rose-200 transition-colors hover:bg-rose-500/20 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                    >
+                      AFK / Can&apos;t Attend
+                    </button>
+                    <div className="flex-1 p-[2px] bg-gradient-to-b from-[#f0e6d2] via-[#c8aa6e] to-[#785a28]" style={{ clipPath: HEX_CLIP }}>
                       <button
+                        type="button"
                         disabled={submitting}
-                        onClick={submitRsvp}
+                        onClick={() => submitRsvp("accepted")}
                         style={{ clipPath: HEX_CLIP }}
                         className="group relative block w-full overflow-hidden bg-[linear-gradient(180deg,#0b3c48_0%,#06222c_55%,#041820_100%)] py-3 sm:py-3.5 font-display text-[13px] sm:text-base font-bold uppercase tracking-[0.18em] sm:tracking-[0.25em] text-[#cdfafa] shadow-[inset_0_0_22px_rgba(10,200,185,0.45)] transition-all hover:brightness-125 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
                       >
