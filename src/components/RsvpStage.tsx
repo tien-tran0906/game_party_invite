@@ -55,12 +55,14 @@ export default function RsvpStage() {
           window.clearTimeout(chargeTimer);
           setShowIntro(false);
           setPhase("queue");
+          soundEngine.stopMatchFound();
           return;
         }
         if (!armed || entry.intersectionRatio < 0.5) return;
         armed = false;
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           setPhase("match");
+          soundEngine.playMatchFound();
           return;
         }
         setPhase("intro");
@@ -73,12 +75,13 @@ export default function RsvpStage() {
     return () => {
       observer.disconnect();
       window.clearTimeout(chargeTimer);
+      soundEngine.stopMatchFound();
     };
   }, []);
 
   const handleReveal = useCallback(() => {
     setPhase("match");
-    soundEngine.playQueuePop();
+    soundEngine.playMatchFound();
   }, []);
 
   const handleIntroDone = useCallback(() => setShowIntro(false), []);
@@ -131,7 +134,7 @@ export default function RsvpStage() {
 
   const copySummary = () => {
     const lines = [
-      `Christmas Party RSVP (${PARTY_CONFIG.dateDisplay} @ ${PARTY_CONFIG.timeDisplay})`,
+      `New Year's House Party RSVP (${PARTY_CONFIG.dateDisplay} @ ${PARTY_CONFIG.timeDisplay})`,
       `Status: ${result?.status === "accepted" ? "ACCEPTED ✅" : "DECLINED ❌"}`,
       `Name: ${name}`,
       `Gamer Tag: ${gamerTag}`,
@@ -159,7 +162,7 @@ export default function RsvpStage() {
     <section
       id="mission-rsvp"
       ref={sectionRef}
-      className="relative w-full max-w-3xl mx-auto px-4 py-12 sm:py-16 flex flex-col items-center justify-center min-h-[90vh]"
+      className="relative w-full max-w-3xl mx-auto px-4 py-12 sm:py-16 flex flex-col items-center justify-center min-h-[max(90vh,720px)] [overflow-anchor:none]"
     >
       {phase === "queue" && (
         <p
@@ -207,7 +210,7 @@ export default function RsvpStage() {
               {!result ? (
                 <>
                   <p style={rise(0)} className="font-hud text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.42em] text-[#0ac8b9]">
-                    Christmas party summons
+                    New Year&apos;s party summons
                   </p>
                   <h2
                     style={rise(1)}
@@ -395,7 +398,7 @@ export default function RsvpStage() {
                           submitRsvp("accepted");
                         }}
                         style={{ clipPath: HEX_CLIP }}
-                        className="group relative block w-full overflow-hidden bg-[linear-gradient(180deg,#0b3c48_0%,#06222c_55%,#041820_100%)] py-3 sm:py-3.5 font-display text-[13px] sm:text-base font-bold uppercase tracking-[0.18em] sm:tracking-[0.25em] text-[#cdfafa] shadow-[inset_0_0_22px_rgba(10,200,185,0.45)] transition-all hover:brightness-125 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                        className="group relative flex h-full min-h-[48px] w-full items-center justify-center overflow-hidden bg-[linear-gradient(180deg,#0b3c48_0%,#06222c_55%,#041820_100%)] px-4 py-3 sm:py-3.5 font-display text-[13px] sm:text-base font-bold uppercase tracking-[0.18em] sm:tracking-[0.25em] text-[#cdfafa] shadow-[inset_0_0_22px_rgba(10,200,185,0.45)] transition-all hover:brightness-125 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
                       >
                         <span
                           aria-hidden
@@ -423,7 +426,7 @@ export default function RsvpStage() {
                           submitRsvp("declined");
                         }}
                         style={{ clipPath: HEX_CLIP }}
-                        className={`relative block w-full overflow-hidden py-3 sm:py-3.5 font-display text-[13px] sm:text-base font-bold uppercase tracking-[0.18em] sm:tracking-[0.25em] transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer ${
+                        className={`relative flex h-full min-h-[48px] w-full items-center justify-center overflow-hidden px-4 py-3 sm:py-3.5 font-display text-[13px] sm:text-base font-bold uppercase tracking-[0.18em] sm:tracking-[0.25em] transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer ${
                           selected === "declined"
                             ? "bg-gradient-to-br from-rose-500/80 via-rose-600/70 to-rose-900/80 text-[#fff1f2] shadow-[inset_0_0_22px_rgba(244,63,94,0.45)]"
                             : "bg-[#010a13] text-[#a09b8c] hover:bg-rose-500/10 hover:text-rose-200"
@@ -490,7 +493,7 @@ export default function RsvpStage() {
                       </a>
                       <a
                         href="/api/calendar"
-                        download="christmas-party.ics"
+                        download="new-years-party.ics"
                         style={{ clipPath: HEX_CLIP }}
                         className="inline-flex items-center justify-center gap-1.5 border border-[#c8aa6e] bg-[#0a1428] px-3 py-2.5 font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#f0e6d2] hover:bg-[#0f1e38]"
                       >

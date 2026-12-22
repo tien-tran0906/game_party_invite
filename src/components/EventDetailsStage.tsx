@@ -200,7 +200,7 @@ export default function EventDetailsStage() {
               {/* Scratchboard Foil Reveal Tagline inside the grid */}
               <div className="relative z-10 w-fit max-w-full mx-auto mt-3 px-3 sm:px-4 py-1.5 rounded-lg bg-[#050814]/80 border border-[#c8aa6e]/30 overflow-hidden">
                 <p className="animate-scratch-reveal relative z-10 text-xs sm:text-sm text-slate-200 md:whitespace-nowrap">
-                  Christmas cheer, homemade food, and a night of{" "}
+                  New Year cheer, homemade food, and a night of{" "}
                   <span className="text-[#0ac8b9] font-semibold">League of Legends</span> &amp;{" "}
                   <span className="text-[#ff2e93] font-semibold">Grand Theft Auto</span>.
                 </p>

@@ -1,31 +1,59 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ChevronDown, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown, Sparkles, type LucideIcon } from "lucide-react";
 import { COSTUMES, type Costume } from "@/lib/costumes";
 
 const AUTO_ROTATE_MS = 3400;
-const COUNT = COSTUMES.length;
 
-/** Shortest signed distance from `index` to slot `i` on a ring of `COUNT` slots. */
-function ringOffset(i: number, index: number) {
-  const half = COUNT / 2;
+/** Shortest signed distance from `index` to slot `i` on a ring of `count` slots. */
+function ringOffset(i: number, index: number, count: number) {
+  const half = count / 2;
   let offset = i - index;
-  while (offset > half) offset -= COUNT;
-  while (offset <= -half) offset += COUNT;
+  while (offset > half) offset -= count;
+  while (offset <= -half) offset += count;
   return offset;
 }
 
 /**
- * Cyberpunk holographic carousel: five League of Legends / GTA costumes ride a
+ * Cyberpunk holographic carousel: League of Legends / GTA costumes ride a
  * rotating ring of light. The front slot is sharp and bright; the rest fall
  * away into the haze on either side. Click a side card, a dot, or an arrow to
  * spin the ring to it.
+ *
+ * Beyond the static seed list, this also calls /api/dressup on mount, which
+ * scans public/images/dressup/ and returns one entry per real image file
+ * found there — so dropping a real costume photo into that folder makes it
+ * appear here automatically, no code change needed. Discovered entries carry
+ * no `theme`/`icon`, so CostumeCard falls back to a neutral holo-badge look
+ * for them instead of a themed one.
  */
 export default function DressUpStage() {
   const sectionRef = useRef<HTMLElement>(null);
+  const [costumes, setCostumes] = useState<Costume[]>(COSTUMES);
   const [index, setIndex] = useState(0);
   const [inView, setInView] = useState(false);
+  const count = costumes.length;
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/dressup")
+      .then((res) => (res.ok ? res.json() : { items: [] }))
+      .then((data: { items?: Costume[] }) => {
+        if (cancelled) return;
+        const claimed = new Set(COSTUMES.map((c) => c.src).filter(Boolean));
+        const discovered = (Array.isArray(data.items) ? data.items : []).filter(
+          (item) => !claimed.has(item.src)
+        );
+        if (discovered.length) {
+          setCostumes([...COSTUMES, ...discovered]);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -38,22 +66,27 @@ export default function DressUpStage() {
     return () => observer.disconnect();
   }, []);
 
-  const goTo = useCallback((next: number) => {
-    setIndex(((next % COUNT) + COUNT) % COUNT);
-  }, []);
+  const goTo = useCallback(
+    (next: number) => {
+      setIndex(((next % count) + count) % count);
+    },
+    [count]
+  );
 
   useEffect(() => {
-    if (!inView) return;
+    if (!inView || count < 2) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => {
-      setIndex((i) => (i + 1) % COUNT);
+      setIndex((i) => (i + 1) % count);
     }, AUTO_ROTATE_MS);
     return () => window.clearInterval(timer);
     // Re-arm the timer whenever the visitor manually jumps slots, so the next
     // auto-advance is a full interval away instead of landing right after a click.
-  }, [inView, index]);
+  }, [inView, index, count]);
 
-  const active = COSTUMES[index];
+  const safeIndex = count ? index % count : 0;
+  const active = costumes[safeIndex];
+  if (!active) return null;
 
   return (
     <section
@@ -72,15 +105,15 @@ export default function DressUpStage() {
           Choose Your Loadout
         </h2>
         <p className="text-sm sm:text-base text-slate-300 max-w-md mx-auto">
-          Five holographic fits, pulled straight from Runeterra and the Vice &amp; Los Santos
+          Holographic fits, pulled straight from Runeterra and the Vice &amp; Los Santos
           sprawl. Any game works — these are just the squad&apos;s picks.
         </p>
       </div>
 
       {/* Carousel stage */}
       <div className="relative z-10 mt-8 sm:mt-12 w-full max-w-5xl h-[340px] sm:h-[420px] [perspective:1400px] select-none">
-        {COSTUMES.map((costume, i) => {
-          const offset = ringOffset(i, index);
+        {costumes.map((costume, i) => {
+          const offset = ringOffset(i, safeIndex, count);
           const abs = Math.abs(offset);
           const isActive = offset === 0;
           const scale = Math.max(1 - abs * 0.22, 0.42);
@@ -116,7 +149,7 @@ export default function DressUpStage() {
         <button
           type="button"
           aria-label="Previous costume"
-          onClick={() => goTo(index - 1)}
+          onClick={() => goTo(safeIndex - 1)}
           className="absolute left-0 sm:-left-4 top-1/2 -translate-y-1/2 z-50 p-2 rounded-full bg-[#060812]/80 border border-[#0ac8b9]/40 text-[#0ac8b9] hover:border-[#0ac8b9] hover:bg-[#0ac8b9]/15 transition-colors cursor-pointer"
         >
           <ChevronLeft className="w-5 h-5" />
@@ -124,7 +157,7 @@ export default function DressUpStage() {
         <button
           type="button"
           aria-label="Next costume"
-          onClick={() => goTo(index + 1)}
+          onClick={() => goTo(safeIndex + 1)}
           className="absolute right-0 sm:-right-4 top-1/2 -translate-y-1/2 z-50 p-2 rounded-full bg-[#060812]/80 border border-[#0ac8b9]/40 text-[#0ac8b9] hover:border-[#0ac8b9] hover:bg-[#0ac8b9]/15 transition-colors cursor-pointer"
         >
           <ChevronRight className="w-5 h-5" />
@@ -146,8 +179,8 @@ export default function DressUpStage() {
 
       {/* Dot indicators */}
       <div className="relative z-10 mt-4 flex items-center gap-2">
-        {COSTUMES.map((costume, i) => {
-          const isActive = i === index;
+        {costumes.map((costume, i) => {
+          const isActive = i === safeIndex;
           return (
             <button
               key={costume.id}
@@ -201,7 +234,7 @@ function CostumeCard({ costume, isActive }: { costume: Costume; isActive: boolea
     img.src = costume.src;
   }, [costume.src]);
 
-  const Icon = costume.icon;
+  const Icon = costume.icon ?? Sparkles;
 
   return (
     <div

@@ -65,13 +65,13 @@ export async function POST(req: NextRequest) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            username: "Christmas Party Bot",
+            username: "New Year's Party Bot",
             embeds: [
               {
                 title: isAccepted
                   ? `✅ ${name} ACCEPTED the Match!`
                   : `❌ ${name} DECLINED the Match`,
-                description: `**Event:** Milind & Tien's Christmas Party, LoL × GTA gaming theme (Jan 9, 5:00 PM)`,
+                description: `**Event:** Milind & Tien's New Year's House Party, LoL × GTA gaming theme (Jan 9, 5:00 PM)`,
                 color: isAccepted ? 0x0ac8b9 : 0xef4444,
                 fields: [
                   { name: "Guest", value: name, inline: true },
@@ -123,9 +123,9 @@ export async function POST(req: NextRequest) {
           auth: { user: gmailUser, pass: gmailAppPassword },
         });
         await transporter.sendMail({
-          from: `Christmas Party Invite <${gmailUser}>`,
+          from: `New Year's Party Invite <${gmailUser}>`,
           to: notifyEmail,
-          subject: `[Christmas Party RSVP] ${name} ${isAccepted ? "ACCEPTED" : "DECLINED"}`,
+          subject: `[New Year's Party RSVP] ${name} ${isAccepted ? "ACCEPTED" : "DECLINED"}`,
           html: `
             <h2>${isAccepted ? "✅ Match Accepted!" : "❌ Match Declined"}</h2>
             <p><strong>Guest:</strong> ${escapeHtml(name)}</p>

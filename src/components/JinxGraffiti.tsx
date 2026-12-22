@@ -45,7 +45,7 @@ const LAYOUTS: Tag[][] = [
     { ...T("bullet", 68, 44), left: "22%", top: "42%", size: 46, rotate: 18, glow: "#ff4fa8", hideOnPhone: true },
     { ...T("star", 146, 156), left: "50%", top: "54%", size: 108, rotate: -10, glow: "#5ad8f0" },
     { ...T("wing", 245, 186), left: "78%", top: "40%", size: 92, rotate: 9, glow: "#b5f05a" },
-    { ...T("smiley", 98, 110), left: "14%", top: "72%", size: 48, rotate: -8, glow: "#2ab0f5", hideOnPhone: true },
+    { ...T("smiley", 98, 110), left: "14%", top: "72%", size: 48, rotate: -8, glow: "#2ab0f5" },
   ],
 ];
 
