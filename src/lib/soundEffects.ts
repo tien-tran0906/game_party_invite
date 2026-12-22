@@ -10,10 +10,12 @@ class SoundEngine {
   private activeSlotIdx: 0 | 1 = 0;
   private fadeTimers = new Map<HTMLAudioElement, number>();
   private rocketAudio: HTMLAudioElement | null = null;
+  private matchFoundAudio: HTMLAudioElement | null = null;
   private loopTimer: number | null = null;
   private stepIndex = 0;
 
   private readonly TARGET_VOLUME = 0.45;
+  private readonly MATCH_FOUND_VOLUME = 0.85;
 
   get muted(): boolean {
     return this._muted;
@@ -24,6 +26,9 @@ class SoundEngine {
     this.slots.forEach((el) => {
       if (el) el.muted = value;
     });
+    if (this.matchFoundAudio) {
+      this.matchFoundAudio.muted = value;
+    }
     if (value) {
       this.stopSynthLoop();
     } else if (this.currentTrack !== "none") {
@@ -78,6 +83,7 @@ class SoundEngine {
   primeAllAudio() {
     if (typeof window === "undefined") return;
     this.preloadRocketSound();
+    this.preloadMatchFoundSound();
     this.getSlot(0);
     this.getSlot(1);
   }
@@ -241,6 +247,7 @@ class SoundEngine {
         el.volume = 0;
       }
     });
+    this.stopMatchFound();
     this.stopSynthLoop();
   }
 
@@ -352,6 +359,37 @@ class SoundEngine {
     audio.volume = 1;
     audio.load();
     this.rocketAudio = audio;
+  }
+
+  preloadMatchFoundSound() {
+    if (typeof window === "undefined" || this.matchFoundAudio) return;
+    const audio = new Audio(encodeURI("/audio/Match Found Sound League Of Legends.mp3"));
+    audio.preload = "auto";
+    audio.loop = false;
+    audio.volume = this.MATCH_FOUND_VOLUME;
+    audio.muted = this._muted;
+    audio.load();
+    this.matchFoundAudio = audio;
+  }
+
+  playMatchFound() {
+    if (this._muted || typeof window === "undefined") return;
+    if (!this.matchFoundAudio) {
+      this.preloadMatchFoundSound();
+    }
+    const audio = this.matchFoundAudio;
+    if (!audio) return;
+    this.clearFade(audio);
+    audio.muted = this._muted;
+    audio.volume = this.MATCH_FOUND_VOLUME;
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  }
+
+  stopMatchFound() {
+    const audio = this.matchFoundAudio;
+    if (!audio) return;
+    this.fadeOut(audio, 400);
   }
 
   // Audio elements cap at volume 1, so the rocket clip goes through a gain node to play louder

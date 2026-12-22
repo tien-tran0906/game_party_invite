@@ -24,7 +24,7 @@ body {
   background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-app), sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
   width: 100%;
 }
 

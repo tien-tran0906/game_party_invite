@@ -1,14 +1,20 @@
 import * as THREE from "three";
 
+const puffCache = new Map<string, HTMLCanvasElement>();
+
 /**
  * Draws one soft, billowy smoke puff on a canvas using fractal value noise.
- * Different seeds give different puff shapes, so mixing a few looks natural.
+ * Results are cached by (seed, size, rgb) so repeated mounts have zero CPU cost.
  */
 export function createSmokePuffCanvas(
   seed: number,
   size = 128,
   rgb: [number, number, number] = [255, 255, 255]
 ): HTMLCanvasElement {
+  const key = `${seed}:${size}:${rgb[0]},${rgb[1]},${rgb[2]}`;
+  const cached = puffCache.get(key);
+  if (cached) return cached;
+
   let s = seed >>> 0 || 1;
   const rand = () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
@@ -87,7 +93,15 @@ export function createSmokePuffCanvas(
   }
 
   ctx.putImageData(img, 0, 0);
+  puffCache.set(key, canvas);
   return canvas;
+}
+
+/** Pre-builds and caches the 4 smoke puff canvases used by SmokeClearOverlay. */
+export function getOverlaySmokeImages(): HTMLCanvasElement[] {
+  return [0, 1, 2, 3].map((i) =>
+    createSmokePuffCanvas(i * 7919 + 13, 96, [118, 121, 129])
+  );
 }
 
 export interface PuffOptions {

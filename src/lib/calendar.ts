@@ -1,8 +1,8 @@
 import { PARTY_CONFIG } from "@/lib/partyConfig";
 
-const EVENT_TITLE = `Christmas Party: LoL × GTA Gaming Theme (${PARTY_CONFIG.hosts})`;
+const EVENT_TITLE = `House Party: LoL × GTA Gaming Theme (${PARTY_CONFIG.hosts})`;
 const EVENT_DETAILS =
-  "Christmas party with a League of Legends + GTA gaming theme and homemade food. RSVP on the invite if you haven't.";
+  "House party with a League of Legends + GTA gaming theme and homemade food. RSVP on the invite if you haven't.";
 
 const start = () => new Date(PARTY_CONFIG.isoDateTime);
 const end = () => new Date(start().getTime() + PARTY_CONFIG.durationHours * 60 * 60 * 1000);
@@ -18,11 +18,11 @@ export function buildIcs(): string {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Christmas Party//Party Invite//EN",
+    "PRODID:-//House Party//Party Invite//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:christmas-party-${toUtcStamp(start())}@party-invite`,
+    `UID:house-party-${toUtcStamp(start())}@party-invite`,
     // Fixed stamp (when the invite was made) keeps the file the same on every download
     "DTSTAMP:20261215T000000Z",
     `DTSTART:${toUtcStamp(start())}`,

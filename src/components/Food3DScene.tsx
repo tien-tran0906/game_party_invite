@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { FoodItem } from "@/lib/partyConfig";
@@ -225,11 +225,40 @@ function buildFlanModel(): THREE.Group {
 export default function Food3DScene({ selectedId }: Food3DSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const modelsRef = useRef<Record<FoodItem["id"], THREE.Group> | null>(null);
+  const selectedIdRef = useRef(selectedId);
+  const [shouldInit, setShouldInit] = useState(false);
+  const isVisibleRef = useRef(false);
+  const resumeRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
 
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisibleRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) {
+          setShouldInit(true);
+          resumeRef.current?.();
+        }
+      },
+      { rootMargin: "250px 0px" }
+    );
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!shouldInit) return;
+    const container = mountRef.current;
+    if (!container) return;
+
+    const isMobile =
+      window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || 230;
     const initialAspect = width / height;
@@ -240,9 +269,9 @@ export default function Food3DScene({ selectedId }: Food3DSceneProps) {
     const camera = new THREE.PerspectiveCamera(40, initialAspect, 0.1, 50);
     camera.position.set(0, 2.45, initialAspect < 1.2 ? 5.1 : 4.4);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: !isMobile });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -265,6 +294,7 @@ export default function Food3DScene({ selectedId }: Food3DSceneProps) {
     const key = new THREE.DirectionalLight(0xfff7ed, 1.9);
     key.position.set(3, 5.5, 4);
     key.castShadow = true;
+    key.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024);
     scene.add(key);
 
     const pinkEdge = new THREE.PointLight(0xff2e93, 3.8, 12);
@@ -305,23 +335,41 @@ export default function Food3DScene({ selectedId }: Food3DSceneProps) {
       pasta: buildPastaModel(),
       flan: buildFlanModel(),
     };
-    Object.values(models).forEach((m) => {
-      m.visible = false;
-      stageGroup.add(m);
+    (Object.keys(models) as FoodItem["id"][]).forEach((key) => {
+      models[key].visible = key === selectedIdRef.current;
+      stageGroup.add(models[key]);
     });
     modelsRef.current = models;
 
     let frameId = 0;
     const clock = new THREE.Clock();
 
-    const animate = () => {
-      frameId = requestAnimationFrame(animate);
-      const dt = clock.getDelta();
+    const renderFrame = (dt: number) => {
       stageGroup.rotation.y += dt * 0.45;
       controls.update();
       renderer.render(scene, camera);
     };
-    animate();
+
+    const animate = () => {
+      if (!isVisibleRef.current) {
+        frameId = 0;
+        return;
+      }
+      const dt = Math.min(clock.getDelta(), 0.1);
+      renderFrame(dt);
+      frameId = requestAnimationFrame(animate);
+    };
+
+    renderFrame(0);
+    if (isVisibleRef.current) {
+      frameId = requestAnimationFrame(animate);
+    }
+    resumeRef.current = () => {
+      if (!frameId) {
+        clock.getDelta();
+        frameId = requestAnimationFrame(animate);
+      }
+    };
 
     const handleResize = () => {
       if (!container) return;
@@ -336,6 +384,7 @@ export default function Food3DScene({ selectedId }: Food3DSceneProps) {
     resizeObserver.observe(container);
 
     return () => {
+      resumeRef.current = null;
       cancelAnimationFrame(frameId);
       resizeObserver.disconnect();
       window.removeEventListener("resize", handleResize);
@@ -345,7 +394,7 @@ export default function Food3DScene({ selectedId }: Food3DSceneProps) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [shouldInit]);
 
   // Toggle visible model when selectedId changes
   useEffect(() => {

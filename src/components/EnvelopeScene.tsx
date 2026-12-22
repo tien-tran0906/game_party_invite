@@ -2,9 +2,10 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { ChevronsRight } from "lucide-react";
 import { soundEngine } from "@/lib/soundEffects";
 import { PARTY_CONFIG } from "@/lib/partyConfig";
-import { SmokeSystem, createSmokePuffCanvas } from "@/lib/smokeParticles";
+import { SmokeSystem, createSmokePuffCanvas, getOverlaySmokeImages } from "@/lib/smokeParticles";
 
 interface EnvelopeSceneProps {
   onOpened: () => void;
@@ -14,7 +15,7 @@ interface EnvelopeSceneProps {
 
 const HEADER_TITLE = "CLASSIFIED INVITATION";
 const HEADER_SUB = PARTY_CONFIG.subtitle;
-const STAMP_LINE_1 = "MILIND × TIEN  •  CHRISTMAS PARTY";
+const STAMP_LINE_1 = "MILIND × TIEN  •  HOUSE PARTY";
 const STAMP_LINE_2 = "JAN 9TH, 5PM";
 
 function createEnvelopePatternCanvas(): {
@@ -143,6 +144,48 @@ function createEnvelopePatternCanvas(): {
   return { canvas, baseImage, tex };
 }
 
+function drawGoldworkText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  topY: number,
+  botY: number
+) {
+  // 1. Deep debossed shadow beneath the raised goldwork
+  ctx.save();
+  ctx.fillStyle = "rgba(10, 6, 2, 0.95)";
+  ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetX = 1.5;
+  ctx.shadowOffsetY = 3;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+
+  // 2. Top-left specular catchlight bevel
+  ctx.save();
+  ctx.fillStyle = "rgba(255, 248, 224, 0.65)";
+  ctx.fillText(text, x - 0.8, y - 1);
+  ctx.restore();
+
+  // 3. Multi-stop metallic goldwork foil body + crisp edge
+  ctx.save();
+  const foil = ctx.createLinearGradient(0, topY, 0, botY);
+  foil.addColorStop(0, "#fff5d6");
+  foil.addColorStop(0.22, "#e8cc8c");
+  foil.addColorStop(0.48, "#c8aa6e");
+  foil.addColorStop(0.68, "#94702e");
+  foil.addColorStop(0.86, "#e0c27d");
+  foil.addColorStop(1, "#70511b");
+  ctx.fillStyle = foil;
+  ctx.fillText(text, x, y);
+
+  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = "rgba(92, 63, 18, 0.65)";
+  ctx.strokeText(text, x, y);
+  ctx.restore();
+}
+
 function drawEnvelopeStamp(
   canvas: HTMLCanvasElement,
   baseImage: HTMLCanvasElement,
@@ -159,26 +202,48 @@ function drawEnvelopeStamp(
   ctx.textAlign = "center";
   if (line1Count > 0) {
     ctx.save();
-    // Shrink the font if the full line would be wider than the envelope
-    ctx.font = "bold 36px sans-serif";
+    const serifStack = '"Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif';
+    let fontSize = 35;
+    ctx.font = `700 ${fontSize}px ${serifStack}`;
+    if ("letterSpacing" in ctx) {
+      (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "2.5px";
+    }
     const fullWidth = ctx.measureText(STAMP_LINE_1).width;
-    if (fullWidth > 800) ctx.font = `bold ${Math.floor((36 * 800) / fullWidth)}px sans-serif`;
-    const goldGrad = ctx.createLinearGradient(0, 452, 0, 492);
-    goldGrad.addColorStop(0, "#faf0d4");
-    goldGrad.addColorStop(0.35, "#dfc388");
-    goldGrad.addColorStop(0.65, "#c8aa6e");
-    goldGrad.addColorStop(1, "#8f7139");
-    ctx.fillStyle = goldGrad;
-    ctx.shadowColor = "rgba(6, 9, 20, 0.9)";
-    ctx.shadowBlur = 4;
-    ctx.shadowOffsetY = 2;
-    ctx.fillText(STAMP_LINE_1.slice(0, line1Count), 512, 485);
+    if (fullWidth > 800) {
+      fontSize = Math.floor((fontSize * 800) / fullWidth);
+      ctx.font = `700 ${fontSize}px ${serifStack}`;
+    }
+    drawGoldworkText(ctx, STAMP_LINE_1.slice(0, line1Count), 512, 480, 448, 486);
     ctx.restore();
   }
   if (line2Count > 0) {
-    ctx.font = "bold 23px sans-serif";
-    ctx.fillStyle = "rgba(10, 200, 185, 0.94)";
-    ctx.fillText(STAMP_LINE_2.slice(0, line2Count), 512, 528);
+    ctx.save();
+    // Subtle goldwork hairline + center diamond between title and date
+    const ruleGrad = ctx.createLinearGradient(340, 0, 684, 0);
+    ruleGrad.addColorStop(0, "rgba(200, 170, 110, 0)");
+    ruleGrad.addColorStop(0.5, "rgba(232, 204, 140, 0.85)");
+    ruleGrad.addColorStop(1, "rgba(200, 170, 110, 0)");
+    ctx.strokeStyle = ruleGrad;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(340, 498);
+    ctx.lineTo(684, 498);
+    ctx.stroke();
+
+    ctx.translate(512, 498);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = "#e8cc8c";
+    ctx.fillRect(-3.5, -3.5, 7, 7);
+    ctx.restore();
+
+    ctx.save();
+    const serifStack = '"Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif';
+    ctx.font = `700 24px ${serifStack}`;
+    if ("letterSpacing" in ctx) {
+      (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "4px";
+    }
+    drawGoldworkText(ctx, STAMP_LINE_2.slice(0, line2Count), 512, 532, 510, 536);
+    ctx.restore();
   }
   tex.needsUpdate = true;
 }
@@ -252,9 +317,248 @@ function createRocketSharkTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createJinxMedallionTexture(): {
+  map: THREE.CanvasTexture;
+  emissiveMap: THREE.CanvasTexture;
+  metalnessMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+} {
+  const size = 512;
+  const cx = size / 2;
+  const cy = size / 2;
+
+  const colorCanvas = document.createElement("canvas");
+  colorCanvas.width = size;
+  colorCanvas.height = size;
+  const ctx = colorCanvas.getContext("2d")!;
+
+  const emissiveCanvas = document.createElement("canvas");
+  emissiveCanvas.width = size;
+  emissiveCanvas.height = size;
+  const ectx = emissiveCanvas.getContext("2d")!;
+
+  const metalCanvas = document.createElement("canvas");
+  metalCanvas.width = size;
+  metalCanvas.height = size;
+  const mctx = metalCanvas.getContext("2d")!;
+
+  const roughCanvas = document.createElement("canvas");
+  roughCanvas.width = size;
+  roughCanvas.height = size;
+  const rctx = roughCanvas.getContext("2d")!;
+
+  // Deep obsidian background
+  const bg = ctx.createRadialGradient(cx, cy, 20, cx, cy, 256);
+  bg.addColorStop(0, "#10162b");
+  bg.addColorStop(0.7, "#070a14");
+  bg.addColorStop(1, "#04060d");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, size, size);
+
+  ectx.fillStyle = "#000000";
+  ectx.fillRect(0, 0, size, size);
+
+  // Obsidian is low-metalness, medium-roughness; gold emblem is high-metalness, low-roughness
+  mctx.fillStyle = "#262626";
+  mctx.fillRect(0, 0, size, size);
+  rctx.fillStyle = "#999999";
+  rctx.fillRect(0, 0, size, size);
+
+  // Metallic goldwork foil gradient matching drawGoldworkText (MILIND × TIEN lettering)
+  const goldFoil = ctx.createLinearGradient(0, cy - 135, 0, cy + 135);
+  goldFoil.addColorStop(0, "#fff5d6");
+  goldFoil.addColorStop(0.22, "#e8cc8c");
+  goldFoil.addColorStop(0.48, "#c8aa6e");
+  goldFoil.addColorStop(0.68, "#94702e");
+  goldFoil.addColorStop(0.86, "#e0c27d");
+  goldFoil.addColorStop(1, "#70511b");
+
+  // Thin inner Hextech goldwork accent ring
+  ctx.beginPath();
+  ctx.arc(cx, cy, 224, 0, Math.PI * 2);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = goldFoil;
+  ctx.stroke();
+
+  mctx.beginPath();
+  mctx.arc(cx, cy, 224, 0, Math.PI * 2);
+  mctx.lineWidth = 4;
+  mctx.strokeStyle = "#f0f0f0";
+  mctx.stroke();
+
+  rctx.beginPath();
+  rctx.arc(cx, cy, 224, 0, Math.PI * 2);
+  rctx.lineWidth = 4;
+  rctx.strokeStyle = "#383838";
+  rctx.stroke();
+
+  // Draw Jinx's chattering monkey symbol
+  const drawMonkey = (
+    c: CanvasRenderingContext2D,
+    stroke: string | CanvasGradient,
+    fill: string | CanvasGradient,
+    shadow = false,
+    offsetX = 0,
+    offsetY = 0
+  ) => {
+    c.save();
+    c.translate(cx + offsetX, cy + 6 + offsetY);
+    c.scale(1.22, 1.22);
+    c.strokeStyle = stroke;
+    c.fillStyle = fill;
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    if (shadow) {
+      c.shadowColor = "rgba(0, 0, 0, 0.9)";
+      c.shadowBlur = 6;
+      c.shadowOffsetX = 1.5;
+      c.shadowOffsetY = 3;
+    }
+
+    // Left ear
+    c.lineWidth = 8.5;
+    c.beginPath();
+    c.moveTo(-66, -18);
+    c.quadraticCurveTo(-108, -76, -124, -18);
+    c.quadraticCurveTo(-110, 18, -72, 16);
+    c.stroke();
+    c.lineWidth = 5.5;
+    c.beginPath();
+    c.moveTo(-104, -36);
+    c.lineTo(-92, -16);
+    c.moveTo(-112, 2);
+    c.lineTo(-90, 0);
+    c.stroke();
+
+    // Right ear + dots
+    c.lineWidth = 8.5;
+    c.beginPath();
+    c.moveTo(64, -10);
+    c.quadraticCurveTo(116, -24, 114, 20);
+    c.quadraticCurveTo(104, 46, 60, 32);
+    c.stroke();
+    for (const [dx, dy] of [
+      [88, 12],
+      [96, 20],
+      [82, 22],
+    ]) {
+      c.beginPath();
+      c.arc(dx, dy, 2.2, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // Head dome
+    c.lineWidth = 9;
+    c.beginPath();
+    c.moveTo(-66, -14);
+    c.quadraticCurveTo(-48, -94, 10, -86);
+    c.quadraticCurveTo(64, -76, 64, -12);
+    c.stroke();
+
+    // Top spiky hairs
+    c.lineWidth = 6;
+    for (const [x1, y1, x2, y2] of [
+      [-14, -84, -18, -108],
+      [-2, -86, -2, -110],
+      [10, -86, 16, -108],
+      [22, -82, 32, -102],
+      [52, -52, 74, -68],
+    ]) {
+      c.beginPath();
+      c.moveTo(x1, y1);
+      c.lineTo(x2, y2);
+      c.stroke();
+    }
+
+    // Furrowed brow V
+    c.lineWidth = 7;
+    c.beginPath();
+    c.moveTo(-26, -72);
+    c.lineTo(2, -48);
+    c.lineTo(32, -70);
+    c.stroke();
+
+    // Left eye (circled + cross)
+    c.lineWidth = 7;
+    c.beginPath();
+    c.ellipse(-26, -34, 14, 17, 0.12, 0, Math.PI * 2);
+    c.stroke();
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(-36, -30);
+    c.lineTo(-16, -40);
+    c.moveTo(-26, -48);
+    c.lineTo(-26, -20);
+    c.stroke();
+
+    // Right eye (double ring + slash)
+    c.lineWidth = 7;
+    c.beginPath();
+    c.ellipse(22, -28, 18, 18, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.lineWidth = 5.5;
+    c.beginPath();
+    c.moveTo(10, -14);
+    c.lineTo(34, -42);
+    c.stroke();
+
+    // Upper jaw & teeth
+    c.lineWidth = 8;
+    c.beginPath();
+    c.moveTo(-74, 16);
+    c.lineTo(84, 34);
+    c.moveTo(-70, 40);
+    c.lineTo(74, 48);
+    c.stroke();
+    c.lineWidth = 4.5;
+    for (let tx = -64; tx <= 56; tx += 20) {
+      c.beginPath();
+      c.moveTo(tx, 19);
+      c.lineTo(tx - 3, 42);
+      c.stroke();
+    }
+
+    // Lower jaw & teeth
+    c.lineWidth = 8;
+    c.beginPath();
+    c.moveTo(-92, 60);
+    c.lineTo(66, 62);
+    c.moveTo(-82, 86);
+    c.lineTo(72, 86);
+    c.stroke();
+    c.lineWidth = 4.5;
+    for (let tx = -76; tx <= 50; tx += 20) {
+      c.beginPath();
+      c.moveTo(tx, 60);
+      c.lineTo(tx + 2, 86);
+      c.stroke();
+    }
+
+    c.restore();
+  };
+
+  // Match drawGoldworkText's 3-pass embossed goldwork foil
+  drawMonkey(ctx, "rgba(10, 6, 2, 0.95)", "rgba(10, 6, 2, 0.95)", true, 0, 0);
+  drawMonkey(ctx, "rgba(255, 248, 224, 0.65)", "rgba(255, 248, 224, 0.65)", false, -0.8, -1);
+  drawMonkey(ctx, goldFoil, goldFoil, false, 0, 0);
+
+  drawMonkey(ectx, "#7a6130", "#7a6130");
+  drawMonkey(mctx, "#f0f0f0", "#f0f0f0");
+  drawMonkey(rctx, "#383838", "#383838");
+
+  const map = new THREE.CanvasTexture(colorCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const emissiveMap = new THREE.CanvasTexture(emissiveCanvas);
+  emissiveMap.colorSpace = THREE.SRGBColorSpace;
+  const metalnessMap = new THREE.CanvasTexture(metalCanvas);
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  return { map, emissiveMap, metalnessMap, roughnessMap };
+}
+
 export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const triggerRocketRef = useRef<(() => void) | null>(null);
+  const openTimeoutRef = useRef<number | null>(null);
   const onOpenedRef = useRef(onOpened);
   const onImpactRef = useRef(onImpact);
   useEffect(() => {
@@ -262,7 +566,6 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
     onImpactRef.current = onImpact;
   }, [onOpened, onImpact]);
   const [phase, setPhase] = useState<"sealed" | "firing" | "exploded">("sealed");
-  const [sealReady, setSealReady] = useState(false);
   const [shaking, setShaking] = useState(false);
   const [hoveringSeal, setHoveringSeal] = useState(false);
   const [headerTitleCount, setHeaderTitleCount] = useState(0);
@@ -280,16 +583,16 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
     const isPortrait = initialAspect < 1;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x060812, 0.045);
+    scene.fog = new THREE.FogExp2(0x060812, isPortrait ? 0.032 : 0.045);
 
     const camera = new THREE.PerspectiveCamera(42, initialAspect, 0.1, 100);
     const getCameraZ = (aspect: number) =>
-      aspect < 1 ? Math.max(6.8, 3.8 / Math.max(aspect, 0.42)) : 7.6;
+      aspect < 1 ? Math.max(8.0, 5.2 / Math.max(aspect, 0.42)) : 7.6;
     camera.position.set(0, 0.15, getCameraZ(initialAspect));
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isPortrait ? 1.25 : 1.5));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     renderer.shadowMap.enabled = true;
@@ -458,35 +761,49 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
     rightEdge.rotation.z = -edgeAngle;
     flapPivot.add(rightEdge);
 
-    // 3D Jinx Wax Seal Disc at flap tip (appears last at 18.5s)
+    // 3D Obsidian & Neon-Pink Jinx Medallion at flap tip (appears last at 18.5s)
     const sealGroup = new THREE.Group();
     sealGroup.position.set(0, -flapDrop * 0.93, 0.08);
     sealGroup.visible = false;
     sealGroup.scale.setScalar(0.01);
     flapPivot.add(sealGroup);
 
+    const {
+      map: sealMap,
+      emissiveMap: sealEmissive,
+      metalnessMap: sealMetalness,
+      roughnessMap: sealRoughness,
+    } = createJinxMedallionTexture();
+
     const sealBase = new THREE.Mesh(
       new THREE.CylinderGeometry(0.38, 0.4, 0.07, 36),
       new THREE.MeshStandardMaterial({
-        color: 0x05070e,
-        roughness: 0.4,
-        metalness: 0.3,
+        color: 0x070a14,
+        roughness: 0.38,
+        metalness: 0.35,
       })
     );
     sealBase.rotation.x = Math.PI / 2;
     sealGroup.add(sealBase);
 
-    const sealTex = new THREE.TextureLoader().load("/images/jinx-seal.png");
-    sealTex.colorSpace = THREE.SRGBColorSpace;
     const sealFace = new THREE.Mesh(
       new THREE.CircleGeometry(0.36, 36),
-      new THREE.MeshBasicMaterial({ map: sealTex })
+      new THREE.MeshStandardMaterial({
+        map: sealMap,
+        emissiveMap: sealEmissive,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.65,
+        metalnessMap: sealMetalness,
+        roughnessMap: sealRoughness,
+        metalness: 0.95,
+        roughness: 1,
+      })
     );
     sealFace.position.z = 0.04;
     sealGroup.add(sealFace);
 
     const sealRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.38, 0.028, 12, 36),
+      new THREE.TorusGeometry(0.38, 0.026, 12, 36),
       edgeMat
     );
     sealGroup.add(sealRing);
@@ -690,13 +1007,16 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
     shockwave.position.set(0, -0.05, 0.35);
     scene.add(shockwave);
 
+    // Pre-warm overlay smoke canvases while the intro plays so impact has zero stall
+    getOverlaySmokeImages();
+
     // Realistic smoke: pooled sprites with fractal-noise puff textures
     const smokeTextures = [0, 1, 2, 3].map((i) => {
-      const tex = new THREE.CanvasTexture(createSmokePuffCanvas(i * 7919 + 13, 128));
+      const tex = new THREE.CanvasTexture(createSmokePuffCanvas(i * 7919 + 13, 96));
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     });
-    const smoke = new SmokeSystem(scene, smokeTextures, 320);
+    const smoke = new SmokeSystem(scene, smokeTextures, 180);
     const smokeGrays = [0x7d8089, 0x666a73, 0x9a9da5, 0x55585f];
     const pickGray = () => smokeGrays[Math.floor(Math.random() * smokeGrays.length)];
     const randomSpread = (amount: number) =>
@@ -713,7 +1033,7 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
     // Thick smoke screen that bursts out of the impact point and fills the view
     const spawnSmokeScreen = (center: THREE.Vector3) => {
       // Dense, fire-lit core that rolls outward
-      for (let i = 0; i < 70; i++) {
+      for (let i = 0; i < 35; i++) {
         const dir = new THREE.Vector3(
           Math.random() - 0.5,
           Math.random() - 0.5,
@@ -734,8 +1054,8 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
         });
       }
       // Wide wall of smoke pushing out to the screen edges and toward the camera
-      for (let i = 0; i < 80; i++) {
-        const angle = (i / 80) * Math.PI * 2 + Math.random() * 0.3;
+      for (let i = 0; i < 40; i++) {
+        const angle = (i / 40) * Math.PI * 2 + Math.random() * 0.3;
         const velocity = new THREE.Vector3(
           Math.cos(angle) * (3 + Math.random() * 5),
           Math.sin(angle) * (2 + Math.random() * 3.5),
@@ -829,6 +1149,15 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
       soundEngine.playRocketLaunch();
     };
 
+    const rocketStart = new THREE.Vector3(-5.2, 2.8, 3.8);
+    const rocketCtrl = new THREE.Vector3(-1.5, 1.4, 2.2);
+    const rocketEnd = new THREE.Vector3(0, envH / 2 - flapDrop * 0.93, 0.35);
+    const _rocketPos = new THREE.Vector3();
+    const _rocketNextPos = new THREE.Vector3();
+    const _rocketDir = new THREE.Vector3();
+    const _rocketTail = new THREE.Vector3();
+    const _xAxis = new THREE.Vector3(1, 0, 0);
+
     const animate = () => {
       frameId = requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -893,7 +1222,6 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
           sealGroup.visible = true;
           if (!sealShown) {
             sealShown = true;
-            setSealReady(true);
           }
           const sealT = Math.min((elapsed - 17.5) / 1.5, 1);
           const sealEased = 1 - Math.pow(1 - sealT, 3);
@@ -912,44 +1240,43 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
         const t = Math.min(rocketProgress, 1);
 
         // Curved rocket trajectory from upper-left offscreen to the Jinx seal
-        const start = new THREE.Vector3(-5.2, 2.8, 3.8);
-        const ctrl = new THREE.Vector3(-1.5, 1.4, 2.2);
-        const end = new THREE.Vector3(0, envH / 2 - flapDrop * 0.93, 0.35);
+        const invT = 1 - t;
+        _rocketPos
+          .copy(rocketStart)
+          .multiplyScalar(invT * invT)
+          .addScaledVector(rocketCtrl, 2 * invT * t)
+          .addScaledVector(rocketEnd, t * t);
 
-        const pos = new THREE.Vector3()
-          .copy(start)
-          .multiplyScalar((1 - t) * (1 - t))
-          .addScaledVector(ctrl, 2 * (1 - t) * t)
-          .addScaledVector(end, t * t);
-
-        rocketGroup.position.copy(pos);
+        rocketGroup.position.copy(_rocketPos);
 
         // Point rocket along tangent
         const nextT = Math.min(t + 0.02, 1);
-        const nextPos = new THREE.Vector3()
-          .copy(start)
-          .multiplyScalar((1 - nextT) * (1 - nextT))
-          .addScaledVector(ctrl, 2 * (1 - nextT) * nextT)
-          .addScaledVector(end, nextT * nextT);
-        const dir = nextPos.sub(pos).normalize();
-        rocketGroup.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
+        const invNextT = 1 - nextT;
+        _rocketNextPos
+          .copy(rocketStart)
+          .multiplyScalar(invNextT * invNextT)
+          .addScaledVector(rocketCtrl, 2 * invNextT * nextT)
+          .addScaledVector(rocketEnd, nextT * nextT);
+        _rocketDir.copy(_rocketNextPos).sub(_rocketPos).normalize();
+        rocketGroup.quaternion.setFromUnitVectors(_xAxis, _rocketDir);
         rocketFlame.scale.setScalar(0.85 + Math.random() * 0.4);
 
         // Exhaust trail: spread puffs along the path traveled this frame so there are no gaps
         rocketGroup.updateMatrixWorld();
-        const tail = rocketGroup.localToWorld(tailLocal.clone());
+        _rocketTail.copy(tailLocal);
+        rocketGroup.localToWorld(_rocketTail);
         if (!hasPrevTail) {
-          prevTail.copy(tail);
+          prevTail.copy(_rocketTail);
           hasPrevTail = true;
         }
-        trailAccumulator += dt * 130;
+        trailAccumulator += dt * 70;
         const trailCount = Math.floor(trailAccumulator);
         trailAccumulator -= trailCount;
         for (let i = 0; i < trailCount; i++) {
           const along = (i + Math.random()) / trailCount;
           smoke.spawn({
-            position: prevTail.clone().lerp(tail, along).add(randomSpread(0.08)),
-            velocity: dir.clone().multiplyScalar(-0.8).add(randomSpread(0.6)),
+            position: prevTail.clone().lerp(_rocketTail, along).add(randomSpread(0.08)),
+            velocity: _rocketDir.clone().multiplyScalar(-0.8).add(randomSpread(0.6)),
             life: 1.8 + Math.random() * 1.2,
             startSize: 0.2 + Math.random() * 0.12,
             endSize: 1.1 + Math.random() * 0.9,
@@ -961,7 +1288,7 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
             glowDecay: 7,
           });
         }
-        prevTail.copy(tail);
+        prevTail.copy(_rocketTail);
 
         if (t >= 1) {
           animPhase = "explode";
@@ -972,9 +1299,9 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
           setPhase("exploded");
           setShaking(true);
           soundEngine.playExplosion();
-          spawnSmokeScreen(end);
+          spawnSmokeScreen(rocketEnd);
           onImpactRef.current?.();
-          setTimeout(() => onOpenedRef.current(), 2300);
+          openTimeoutRef.current = window.setTimeout(() => onOpenedRef.current(), 2300);
         }
       } else if (animPhase === "explode") {
 
@@ -1024,6 +1351,10 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
     resizeObserver.observe(container);
 
     return () => {
+      if (openTimeoutRef.current !== null) {
+        window.clearTimeout(openTimeoutRef.current);
+        openTimeoutRef.current = null;
+      }
       cancelAnimationFrame(frameId);
       resizeObserver.disconnect();
       window.removeEventListener("pointermove", handlePointerMove);
@@ -1037,8 +1368,12 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
     };
   }, []);
 
-  const handleOpenClick = () => {
-    triggerRocketRef.current?.();
+  const handleSkip = () => {
+    if (openTimeoutRef.current !== null) {
+      window.clearTimeout(openTimeoutRef.current);
+      openTimeoutRef.current = null;
+    }
+    onOpenedRef.current();
   };
 
   return (
@@ -1047,6 +1382,16 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
         shaking ? "animate-shake" : ""
       }`}
     >
+      {/* Skip animation button */}
+      <button
+        type="button"
+        onClick={handleSkip}
+        aria-label="Skip envelope animation"
+        className="fixed top-4 left-4 z-50 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0b1021]/85 border border-[#c8aa6e]/50 font-hud text-xs uppercase tracking-[0.18em] text-[#f0e6d2] hover:border-[#0ac8b9] hover:text-[#0ac8b9] transition-colors backdrop-blur-md cursor-pointer"
+      >
+        <span>Skip</span>
+        <ChevronsRight className="w-3.5 h-3.5" />
+      </button>
       {/* Header: starts centered, types letter-by-letter, then glides to top */}
       <div
         className={`fixed left-0 right-0 z-10 px-4 text-center pointer-events-none select-none transition-all duration-[1500ms] ease-out ${
@@ -1068,18 +1413,6 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
         ref={mountRef}
         className={`absolute inset-0 z-0 touch-none ${hoveringSeal && phase === "sealed" ? "cursor-pointer" : ""}`}
       />
-
-      {/* Status / Tap Hint (appears once seal reveals at ~18.5s) */}
-      {phase === "sealed" && sealReady && (
-        <div className="relative z-10 mt-auto mb-0 pointer-events-auto">
-          <button
-            onClick={handleOpenClick}
-            className="px-4 sm:px-5 py-1.5 sm:py-2 rounded-full bg-[#0b1021]/90 border border-[#6ed6e8]/55 font-hud text-[11px] sm:text-sm tracking-[0.16em] sm:tracking-[0.22em] uppercase text-[#6ed6e8] shadow-lg animate-pulse hover:bg-[#111936] hover:border-[#ff2e93] transition-colors cursor-pointer"
-          >
-            Tap &ldquo;GET JINXED!&rdquo; Seal to Open
-          </button>
-        </div>
-      )}
 
       {phase === "firing" && (
         <div className="relative z-10 mt-auto mb-2 pointer-events-none">

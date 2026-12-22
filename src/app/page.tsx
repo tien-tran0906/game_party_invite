@@ -4,8 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX, Mail, Music } from "lucide-react";
 import EnvelopeScene from "@/components/EnvelopeScene";
 import EventDetailsStage from "@/components/EventDetailsStage";
+import QuestTimelineStage from "@/components/QuestTimelineStage";
 import FoodMenuStage from "@/components/FoodMenuStage";
-import DressUpStage from "@/components/DressUpStage";
 import RsvpStage from "@/components/RsvpStage";
 import JinxGraffiti from "@/components/JinxGraffiti";
 import SmokeClearOverlay from "@/components/SmokeClearOverlay";
@@ -38,7 +38,6 @@ export default function HomePage() {
   const [activeTrack, setActiveTrack] = useState<MusicTrack>("lol");
   const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(null);
   const rsvpRef = useRef<HTMLDivElement>(null);
-  const queuePoppedRef = useRef(false);
 
   const handleStart = () => {
     soundEngine.primeAllAudio();
@@ -66,7 +65,6 @@ export default function HomePage() {
 
     if (!opened) {
       soundEngine.setBackgroundTrack("lol");
-      queuePoppedRef.current = false;
       return;
     }
 
@@ -81,10 +79,6 @@ export default function HomePage() {
         if (entry.isIntersecting) {
           soundEngine.setBackgroundTrack("kda");
           setActiveTrack("kda");
-          if (!queuePoppedRef.current) {
-            queuePoppedRef.current = true;
-            soundEngine.playQueuePop();
-          }
         } else {
           soundEngine.setBackgroundTrack("gta");
           setActiveTrack("gta");
@@ -114,7 +108,7 @@ export default function HomePage() {
       : null;
 
   return (
-    <main className="min-h-screen w-full overflow-x-hidden flex flex-col relative">
+    <main className="min-h-screen w-full overflow-x-clip flex flex-col relative">
       {/* Sound Toggle on the Envelope Screen */}
       {started && !opened && (
         <div className="fixed top-4 right-4 z-50 flex items-center gap-2">
@@ -232,15 +226,12 @@ export default function HomePage() {
           }}
         />
       ) : (
-        <div className="flex-1 flex flex-col space-y-20 sm:space-y-28 pb-16">
+        <div className="flex-1 flex flex-col space-y-20 sm:space-y-28 pb-16 overflow-clip">
           <EventDetailsStage />
+          <QuestTimelineStage />
           <div className="relative">
             <JinxGraffiti variant={0} />
             <FoodMenuStage />
-          </div>
-          <div className="relative">
-            <JinxGraffiti variant={1} />
-            <DressUpStage />
           </div>
           <div ref={rsvpRef} className="relative">
             <JinxGraffiti variant={2} />

@@ -23,11 +23,35 @@ export default function Map3DScene() {
   const mountRef = useRef<HTMLDivElement>(null);
   const cameraTargetRef = useRef<{ pos: THREE.Vector3; look: THREE.Vector3 } | null>(null);
   const [activeView, setActiveView] = useState<CameraView>("hybrid");
+  const [shouldInit, setShouldInit] = useState(false);
+  const isVisibleRef = useRef(false);
+  const resumeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisibleRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) {
+          setShouldInit(true);
+          resumeRef.current?.();
+        }
+      },
+      { rootMargin: "250px 0px" }
+    );
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!shouldInit) return;
+    const container = mountRef.current;
+    if (!container) return;
+
+    const isMobile =
+      window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
     const width = container.clientWidth;
     const height = container.clientHeight;
 
@@ -60,21 +84,25 @@ export default function Map3DScene() {
     };
     camera.position.copy(viewFor("hybrid", width / height).pos);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: !isMobile });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.75));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     container.appendChild(renderer.domElement);
 
-    // Glow on neon and crystals
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(width / 2, height / 2), 0.85, 0.55, 0.78);
-    composer.addPass(bloom);
-    composer.addPass(new OutputPass());
+    // Glow on neon and crystals (desktop only to avoid multi-pass GPU stall on mobile)
+    const composer = isMobile ? null : new EffectComposer(renderer);
+    const bloom = isMobile
+      ? null
+      : new UnrealBloomPass(new THREE.Vector2(width / 2, height / 2), 0.85, 0.55, 0.78);
+    if (composer && bloom) {
+      composer.addPass(new RenderPass(scene, camera));
+      composer.addPass(bloom);
+      composer.addPass(new OutputPass());
+    }
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(...VIEWS.hybrid.look);
@@ -94,7 +122,7 @@ export default function Map3DScene() {
     const sun = new THREE.DirectionalLight(0xfff0dd, 1.6);
     sun.position.set(-6, 12, 8);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
     const sc = sun.shadow.camera;
     sc.left = -8;
     sc.right = 8;
@@ -187,8 +215,7 @@ export default function Map3DScene() {
     let frameId = 0;
     const clock = new THREE.Clock();
 
-    const animate = () => {
-      frameId = requestAnimationFrame(animate);
+    const renderFrame = () => {
       const t = clock.getElapsedTime();
 
       rift.update(t);
@@ -211,9 +238,32 @@ export default function Map3DScene() {
       }
 
       controls.update();
-      composer.render();
+      if (composer) {
+        composer.render();
+      } else {
+        renderer.render(scene, camera);
+      }
     };
-    animate();
+
+    const animate = () => {
+      if (!isVisibleRef.current) {
+        frameId = 0;
+        return;
+      }
+      renderFrame();
+      frameId = requestAnimationFrame(animate);
+    };
+
+    // Paint an initial frame immediately, then loop only while visible
+    renderFrame();
+    if (isVisibleRef.current) {
+      frameId = requestAnimationFrame(animate);
+    }
+    resumeRef.current = () => {
+      if (!frameId) {
+        frameId = requestAnimationFrame(animate);
+      }
+    };
 
     const handleResize = () => {
       if (!container) return;
@@ -222,12 +272,15 @@ export default function Map3DScene() {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
-      composer.setSize(w, h);
-      bloom.resolution.set(w / 2, h / 2);
+      if (composer && bloom) {
+        composer.setSize(w, h);
+        bloom.resolution.set(w / 2, h / 2);
+      }
     };
     window.addEventListener("resize", handleResize);
 
     return () => {
+      resumeRef.current = null;
       cancelAnimationFrame(frameId);
       container.removeEventListener("camera-preset", handlePresetEvent);
       window.removeEventListener("resize", handleResize);
@@ -244,13 +297,13 @@ export default function Map3DScene() {
         }
       });
       skyTex.dispose();
-      composer.dispose();
+      composer?.dispose();
       renderer.dispose();
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [shouldInit]);
 
   const switchView = (view: CameraView) => {
     setActiveView(view);

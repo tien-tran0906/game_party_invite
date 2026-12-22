@@ -48,12 +48,14 @@ export default function RsvpStage() {
           window.clearTimeout(chargeTimer);
           setShowIntro(false);
           setPhase("queue");
+          soundEngine.stopMatchFound();
           return;
         }
         if (!armed || entry.intersectionRatio < 0.5) return;
         armed = false;
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           setPhase("match");
+          soundEngine.playMatchFound();
           return;
         }
         setPhase("intro");
@@ -66,12 +68,13 @@ export default function RsvpStage() {
     return () => {
       observer.disconnect();
       window.clearTimeout(chargeTimer);
+      soundEngine.stopMatchFound();
     };
   }, []);
 
   const handleReveal = useCallback(() => {
     setPhase("match");
-    soundEngine.playQueuePop();
+    soundEngine.playMatchFound();
   }, []);
 
   const handleIntroDone = useCallback(() => setShowIntro(false), []);
@@ -117,7 +120,7 @@ export default function RsvpStage() {
   };
 
   const copySummary = () => {
-    const text = `Christmas Party RSVP (${PARTY_CONFIG.dateDisplay} @ ${PARTY_CONFIG.timeDisplay}): ${name} ${
+    const text = `House Party RSVP (${PARTY_CONFIG.dateDisplay} @ ${PARTY_CONFIG.timeDisplay}): ${name} ${
       result?.status === "accepted" ? "ACCEPTED ✅" : "DECLINED ❌"
     }${note ? ` — Note: ${note}` : ""}`;
     navigator.clipboard.writeText(text);
@@ -125,16 +128,11 @@ export default function RsvpStage() {
     setTimeout(() => setCopied(false), 2500);
   };
 
-  // Staggered rise for the card's rows
-  const rise = (i: number): React.CSSProperties => ({
-    animation: `summonRise 450ms ease-out ${250 + i * 70}ms both`,
-  });
-
   return (
     <section
       id="mission-rsvp"
       ref={sectionRef}
-      className="relative w-full max-w-3xl mx-auto px-4 py-12 sm:py-16 flex flex-col items-center justify-center min-h-[90vh]"
+      className="relative w-full max-w-3xl mx-auto px-4 py-12 sm:py-16 flex flex-col items-center justify-center min-h-[max(90vh,720px)] [overflow-anchor:none]"
     >
       {phase === "queue" && (
         <p
@@ -153,7 +151,6 @@ export default function RsvpStage() {
           <div
             aria-hidden
             className="pointer-events-none absolute left-1/2 top-1/2 h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 opacity-25 sm:h-[720px] sm:w-[720px]"
-            style={{ animation: "summonGhostIn 900ms ease-out both" }}
           >
             <RuneCircle />
           </div>
@@ -163,10 +160,7 @@ export default function RsvpStage() {
           />
 
           {/* The card */}
-          <div
-            className="relative w-full max-w-[350px] sm:max-w-[440px] mt-8"
-            style={{ animation: "summonCardIn 550ms cubic-bezier(0.2, 0.8, 0.2, 1) both" }}
-          >
+          <div className="relative w-full max-w-[350px] sm:max-w-[440px] mt-8">
             {/* Gold outer border with a thin inner line */}
             <div className="absolute inset-0 border border-[#785a28] bg-[linear-gradient(180deg,#0a1428_0%,#010a13_55%,#010a13_100%)] shadow-[0_20px_60px_rgba(0,0,0,0.75),0_0_40px_rgba(10,200,185,0.12)]" />
             <div className="pointer-events-none absolute inset-[5px] border border-[#c8aa6e]/25" />
@@ -181,19 +175,18 @@ export default function RsvpStage() {
             <div className="relative px-6 pb-7 pt-12 sm:px-10 sm:pb-9 sm:pt-14 text-center">
               {!result ? (
                 <>
-                  <p style={rise(0)} className="font-hud text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.42em] text-[#0ac8b9]">
-                    Christmas party summons
+                  <p className="font-hud text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.42em] text-[#0ac8b9]">
+                    House party summons
                   </p>
                   <h2
-                    style={rise(1)}
                     className="mt-2 whitespace-nowrap font-display text-[34px] sm:text-[44px] leading-none font-bold tracking-[0.06em] bg-gradient-to-b from-[#f0e6d2] via-[#c8aa6e] to-[#8a6a2c] bg-clip-text text-transparent [filter:drop-shadow(0_2px_10px_rgba(200,170,110,0.25))]"
                   >
                     ARE YOU IN?
                   </h2>
-                  <Ornament style={rise(2)} />
+                  <Ornament />
 
                   {/* Match details */}
-                  <div style={rise(3)} className="mt-4 grid grid-cols-3 border-y border-[#463714]/80 py-3">
+                  <div className="mt-4 grid grid-cols-3 border-y border-[#463714]/80 py-3">
                     {[
                       { label: "Date", value: SHORT_DATE },
                       { label: "Time · PST", value: TIME },
@@ -207,7 +200,7 @@ export default function RsvpStage() {
                   </div>
 
                   {/* Name and note */}
-                  <div style={rise(4)} className="mt-5 space-y-2.5 text-left">
+                  <div className="mt-5 space-y-2.5 text-left">
                     <label className="block">
                       <span className="font-hud text-[10px] uppercase tracking-[0.25em] text-[#c8aa6e]">Your name</span>
                       <input
@@ -233,7 +226,7 @@ export default function RsvpStage() {
                   </div>
 
                   {/* Accept window bar */}
-                  <div style={rise(5)} className="mt-5">
+                  <div className="mt-5">
                     <div className="relative h-[3px] w-full bg-[#1e2328]">
                       <div
                         className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#005a82] via-[#0ac8b9] to-[#cdfafa]"
@@ -245,7 +238,7 @@ export default function RsvpStage() {
                   </div>
 
                   {/* Accept / decline */}
-                  <div style={rise(6)} className="mt-5">
+                  <div className="mt-5">
                     <div className="p-[2px] bg-gradient-to-b from-[#f0e6d2] via-[#c8aa6e] to-[#785a28]" style={{ clipPath: HEX_CLIP }}>
                       <button
                         disabled={submitting}
@@ -272,24 +265,23 @@ export default function RsvpStage() {
                 </>
               ) : (
                 <div className="flex flex-col items-center">
-                  <p style={rise(0)} className={`font-hud text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.42em] ${result.status === "accepted" ? "text-[#0ac8b9]" : "text-rose-300"}`}>
+                  <p className={`font-hud text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.42em] ${result.status === "accepted" ? "text-[#0ac8b9]" : "text-rose-300"}`}>
                     {result.status === "accepted" ? "Champion locked in" : "Queue dodged"}
                   </p>
                   <h3
-                    style={rise(1)}
                     className="mt-2 font-display text-[28px] sm:text-[36px] leading-tight font-bold bg-gradient-to-b from-[#f0e6d2] via-[#c8aa6e] to-[#8a6a2c] bg-clip-text text-transparent"
                   >
                     {result.status === "accepted" ? `See you ${LONG_DATE}, ${name}!` : `Maybe next time, ${name}!`}
                   </h3>
-                  <Ornament style={rise(2)} />
-                  <p style={rise(3)} className="mt-3 max-w-[300px] text-xs sm:text-sm text-[#a09b8c]">
+                  <Ornament />
+                  <p className="mt-3 max-w-[300px] text-xs sm:text-sm text-[#a09b8c]">
                     {result.notifiedVia.length > 0
                       ? `Milind & Tien have been notified (${result.notifiedVia.join(" + ")}).`
                       : "Your RSVP was recorded! Copy below to text Milind & Tien."}
                   </p>
 
                   {result.status === "accepted" && (
-                    <div style={rise(4)} className="mt-5 grid w-full grid-cols-2 gap-2">
+                    <div className="mt-5 grid w-full grid-cols-2 gap-2">
                       <a
                         href={googleCalendarUrl()}
                         target="_blank"
@@ -302,7 +294,7 @@ export default function RsvpStage() {
                       </a>
                       <a
                         href="/api/calendar"
-                        download="christmas-party.ics"
+                        download="house-party.ics"
                         style={{ clipPath: HEX_CLIP }}
                         className="inline-flex items-center justify-center gap-1.5 border border-[#c8aa6e] bg-[#0a1428] px-3 py-2.5 font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#f0e6d2] hover:bg-[#0f1e38]"
                       >
@@ -312,7 +304,7 @@ export default function RsvpStage() {
                     </div>
                   )}
 
-                  <div style={rise(5)} className="mt-4 flex items-center gap-5">
+                  <div className="mt-4 flex items-center gap-5">
                     <button
                       onClick={copySummary}
                       className="inline-flex items-center gap-1.5 font-hud text-[11px] uppercase tracking-[0.22em] text-[#0ac8b9] hover:text-[#cdfafa] cursor-pointer"

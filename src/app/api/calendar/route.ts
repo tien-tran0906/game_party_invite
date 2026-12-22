@@ -5,7 +5,7 @@ export async function GET() {
   return new Response(buildIcs(), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="christmas-party.ics"',
+      "Content-Disposition": 'attachment; filename="house-party.ics"',
     },
   });
 }

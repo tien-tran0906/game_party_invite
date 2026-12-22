@@ -14,7 +14,7 @@ export interface FoodItem {
 }
 
 export const PARTY_CONFIG = {
-  title: "CHRISTMAS PARTY",
+  title: "HOUSE PARTY",
   subtitle: "LOL × GTA • GAMING THEME",
   hosts: "Milind & Tien",
   dateDisplay: "Saturday, January 9th",

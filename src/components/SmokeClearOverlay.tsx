@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { createSmokePuffCanvas } from "@/lib/smokeParticles";
+import { getOverlaySmokeImages } from "@/lib/smokeParticles";
 
 // Timeline (seconds from the rocket impact)
 const BUILD_END = 1.2; // smoke fully covers the screen
@@ -44,27 +44,29 @@ export default function SmokeClearOverlay({ onDone }: { onDone: () => void }) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const isMobile =
+      window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
+
     let w = 0;
     let h = 0;
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Soft smoke doesn't need >1x resolution; keeping dpr=1 cuts fillrate up to 4x
       w = window.innerWidth;
       h = window.innerHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = w;
+      canvas.height = h;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
     };
     resize();
     window.addEventListener("resize", resize);
 
-    const images = [0, 1, 2, 3].map((i) =>
-      createSmokePuffCanvas(i * 7919 + 13, 128, [118, 121, 129])
-    );
+    const images = getOverlaySmokeImages();
 
     const big = Math.max(w, h);
-    const puffs: Puff[] = Array.from({ length: 60 }, (_, i) => {
+    const puffCount = isMobile ? 20 : 30;
+    const puffs: Puff[] = Array.from({ length: puffCount }, (_, i) => {
       const angle = Math.random() * Math.PI * 2;
-      const size1 = big * (0.38 + Math.random() * 0.32);
+      const size1 = big * (0.45 + Math.random() * 0.35);
       return {
         dirX: Math.cos(angle),
         dirY: Math.sin(angle),

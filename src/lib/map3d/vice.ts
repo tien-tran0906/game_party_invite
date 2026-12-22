@@ -35,13 +35,12 @@ function canvas(w: number, h: number) {
 function tex(c: HTMLCanvasElement, srgb = true) {
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
   return t;
 }
 
 // Ground: city streets, sidewalk, Ocean Drive, sand
 function groundTexture() {
-  const W = 1024;
+  const W = 512;
   const H = Math.round((W * D) / (BEACH[1] - CITY[0]));
   const [c, ctx] = canvas(W, H);
   const xs = (x: number) => ((x - CITY[0]) / (BEACH[1] - CITY[0])) * W;
@@ -114,16 +113,16 @@ function neonMat(color: number, intensity = 2.6) {
 
 // Big neon sign in script lettering
 function signTexture() {
-  const [c, ctx] = canvas(1024, 400);
+  const [c, ctx] = canvas(512, 200);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = "italic 700 200px 'Brush Script MT', 'Snell Roundhand', 'Segoe Script', cursive";
+  ctx.font = "italic 700 100px 'Brush Script MT', 'Snell Roundhand', 'Segoe Script', cursive";
   const text = "Vice City";
   const layers: [string, number, number][] = [
-    ["rgba(255,46,147,0.55)", 22, 40],
-    ["#ff3fa0", 12, 24],
-    ["#ff9ad0", 6, 10],
-    ["#fff2fa", 2.5, 0],
+    ["rgba(255,46,147,0.55)", 11, 20],
+    ["#ff3fa0", 6, 12],
+    ["#ff9ad0", 3, 5],
+    ["#fff2fa", 1.5, 0],
   ];
   for (const [color, width, blur] of layers) {
     ctx.save();
@@ -131,11 +130,11 @@ function signTexture() {
     ctx.lineWidth = width;
     ctx.shadowColor = "#ff2e93";
     ctx.shadowBlur = blur;
-    ctx.strokeText(text, 512, 175);
+    ctx.strokeText(text, 256, 88);
     ctx.restore();
   }
   // Cyan underline swoosh
-  for (const [color, width, blur] of [["rgba(10,220,255,0.6)", 14, 30], ["#5ff0ff", 6, 12], ["#e8ffff", 2, 0]] as const) {
+  for (const [color, width, blur] of [["rgba(10,220,255,0.6)", 7, 15], ["#5ff0ff", 3, 6], ["#e8ffff", 1, 0]] as const) {
     ctx.save();
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
@@ -143,8 +142,8 @@ function signTexture() {
     ctx.shadowColor = "#0ad8ff";
     ctx.shadowBlur = blur;
     ctx.beginPath();
-    ctx.moveTo(190, 318);
-    ctx.bezierCurveTo(400, 290, 650, 300, 860, 330);
+    ctx.moveTo(95, 159);
+    ctx.bezierCurveTo(200, 145, 325, 150, 430, 165);
     ctx.stroke();
     ctx.restore();
   }
@@ -202,7 +201,6 @@ function makePalm(rand: () => number) {
   const top = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshStandardMaterial({ color: 0x5a3a1a }));
   top.position.set(x, y, 0);
   palm.add(top);
-  palm.traverse((o) => (o.castShadow = true));
   return palm;
 }
 
@@ -252,6 +250,10 @@ export function buildVice() {
   foam.position.set(OCEAN[0] + 0.02, 0.03, 0);
   group.add(foam);
 
+  // Shared facade textures so we don't generate 40 separate canvases
+  const towerFacade = facadeTextures(101, 14, 4, "tower");
+  const decoFacade = facadeTextures(7, 8, 5, "deco");
+
   // City skyline behind the hotels
   const towers: THREE.Mesh[] = [];
   const cityW = CITY[1] - CITY[0];
@@ -261,10 +263,9 @@ export function buildVice() {
       const cz = -D / 2 + (j + 0.5) * (D / 5);
       const h = 0.6 + rand() * (i === 0 ? 2.4 : 1.6);
       const w = 0.42 + rand() * 0.18;
-      const { map, emissiveMap } = facadeTextures(100 + i * 10 + j, Math.max(6, Math.round(h * 7)), 4, "tower");
       const tower = new THREE.Mesh(
         new THREE.BoxGeometry(w, h, w),
-        new THREE.MeshStandardMaterial({ map, emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.5, metalness: 0.3 })
+        new THREE.MeshStandardMaterial({ map: towerFacade.map, emissiveMap: towerFacade.emissiveMap, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.5, metalness: 0.3 })
       );
       tower.position.set(cx, groundY + h / 2, cz);
       tower.castShadow = true;
@@ -297,8 +298,7 @@ export function buildVice() {
     const z = -D / 2 + (i + 0.5) * slot;
     const w = slot * 0.86;
     const hx = (HOTELS[0] + HOTELS[1]) / 2;
-    const { map, emissiveMap } = facadeTextures(i + 1, Math.round(hd.h * 5), 5, "deco");
-    const mat = new THREE.MeshStandardMaterial({ color: hd.color, map, emissiveMap, emissive: 0xffffff, emissiveIntensity: 0.7, roughness: 0.55 });
+    const mat = new THREE.MeshStandardMaterial({ color: hd.color, map: decoFacade.map, emissiveMap: decoFacade.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0.7, roughness: 0.55 });
     const body = new THREE.Mesh(new THREE.BoxGeometry(hotelDepth, hd.h, w), mat);
     body.position.set(hx, groundY + hd.h / 2, z);
     body.castShadow = true;
@@ -327,9 +327,6 @@ export function buildVice() {
     const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.55, 0.04), nm);
     fin.position.set(front + 0.02, groundY + hd.h + 0.1, z);
     group.add(fin);
-    const light = new THREE.PointLight(hd.neon, 1.6, 1.6);
-    light.position.set(front + 0.3, groundY + hd.h * 0.5, z);
-    group.add(light);
   });
 
   // Street lights along the sidewalk

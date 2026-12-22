@@ -15,8 +15,10 @@ export interface Costume {
 }
 
 export const COSTUMES: Costume[] = [
-  { id: "jinx", name: "Jinx", game: "League of Legends", src: "/images/dressup/jinx.png", cutout: true, accent: "#ff2e93" },
   { id: "jason-lucia", name: "Jason & Lucia", game: "GTA VI", src: "/images/crew-poster.jpg", cutout: false, accent: "#c77dff" },
+  { id: "amumu", name: "Dumpling Darlings Amumu", game: "League of Legends", src: "/images/dressup/Dumpling_Darlings_Amumu_Ruby.webp", cutout: true, accent: "#ff2e93" },
+  { id: "caitlyn", name: "Caitlyn", game: "League of Legends", src: "/images/dressup/caitlyn.png", cutout: true, accent: "#0ac8b9" },
+  { id: "jinx", name: "Jinx", game: "League of Legends", src: "/images/dressup/jinx.png", cutout: true, accent: "#ff2e93" },
   { id: "mario", name: "Mario", game: "Super Mario", src: "/images/dressup/mario.png", cutout: true, accent: "#ef4444" },
   { id: "ahri", name: "Ahri", game: "League of Legends", src: "/images/dressup/ahri.png", cutout: true, accent: "#c8aa6e" },
   { id: "link", name: "Link", game: "The Legend of Zelda", src: "/images/dressup/link.png", cutout: true, accent: "#4ade80" },

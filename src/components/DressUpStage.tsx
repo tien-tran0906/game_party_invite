@@ -1,41 +1,62 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { COSTUMES } from "@/lib/costumes";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { COSTUMES, Costume } from "@/lib/costumes";
+import { soundEngine } from "@/lib/soundEffects";
 
-const HOLD_MS = 3200; // time each character stays on the hologram
-const TURN_MS = 320; // half of the turntable swap
+const HOLD_MS = 4000; // time each costume stays selected before auto-advancing
 
 /**
- * "Don't forget to dress up" screen: characters from different games take turns on a
- * hologram projector, turning edge-on to swap like a turntable.
+ * "Don't forget to dress up" screen styled after the League of Legends skin select UI:
+ * circular Hextech portrait with radial tick marks, dot indicator, and thumbnail carousel.
  */
 export default function DressUpStage() {
   const sectionRef = useRef<HTMLElement>(null);
+  const [costumes, setCostumes] = useState<Costume[]>(() => COSTUMES.slice(0, 1));
   const [failed, setFailed] = useState<Record<string, boolean>>({});
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
   const [index, setIndex] = useState(0);
-  const [turning, setTurning] = useState(false);
   const [inView, setInView] = useState(false);
+
+  // Discover all images in public/images/dressup/ and append after Jason & Lucia
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/dressup")
+      .then((res) => (res.ok ? res.json() : { items: [] }))
+      .then((data: { items?: Costume[] }) => {
+        if (cancelled) return;
+        const dynamicItems = Array.isArray(data.items) ? data.items : [];
+        setCostumes([...COSTUMES.slice(0, 1), ...dynamicItems]);
+      })
+      .catch(() => {
+        if (!cancelled) setCostumes(COSTUMES);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Only characters whose image actually loaded take part
   const available = useMemo(
-    () => COSTUMES.filter((c) => loaded[c.id] && !failed[c.id]),
-    [loaded, failed]
+    () => costumes.filter((c) => loaded[c.id] && !failed[c.id]),
+    [costumes, loaded, failed]
   );
-  const current = available.length ? available[index % available.length] : null;
+  const safeIndex = available.length ? index % available.length : 0;
+  const current = available.length ? available[safeIndex] : null;
 
-  // Preload every image once; mark which ones exist
+  // Preload every image; mark which ones exist
   useEffect(() => {
-    COSTUMES.forEach((c) => {
+    costumes.forEach((c) => {
+      if (loaded[c.id] || failed[c.id]) return;
       const img = new Image();
       img.onload = () => setLoaded((prev) => ({ ...prev, [c.id]: true }));
       img.onerror = () => setFailed((prev) => ({ ...prev, [c.id]: true }));
       img.src = c.src;
     });
-  }, []);
+  }, [costumes, loaded, failed]);
 
-  // Rotate only while the screen is visible
+  // Auto-advance only while the screen is visible
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
@@ -47,19 +68,43 @@ export default function DressUpStage() {
     return () => observer.disconnect();
   }, []);
 
-  const turnTo = useCallback((next: number | ((i: number) => number)) => {
-    setTurning(true);
-    window.setTimeout(() => {
-      setIndex(next);
-      setTurning(false);
-    }, TURN_MS);
-  }, []);
+  const selectIndex = useCallback(
+    (next: number, playSound = true) => {
+      if (!available.length) return;
+      const normalized = ((next % available.length) + available.length) % available.length;
+      if (normalized !== safeIndex && playSound) {
+        soundEngine.playGtaSelect();
+      }
+      setIndex(normalized);
+    },
+    [available.length, safeIndex]
+  );
 
   useEffect(() => {
     if (!inView || available.length < 2) return;
-    const timer = window.setInterval(() => turnTo((i) => (i + 1) % available.length), HOLD_MS);
+    const timer = window.setInterval(() => {
+      setIndex((i) => (i + 1) % available.length);
+    }, HOLD_MS);
     return () => window.clearInterval(timer);
-  }, [inView, available.length, turnTo]);
+  }, [inView, available.length, safeIndex]);
+
+  // Always keep the active costume centered in the carousel
+  const visibleThumbs = useMemo(() => {
+    if (!available.length) return [];
+    if (available.length === 1) {
+      return [{ item: available[0], idx: 0, isCenter: true, key: `${available[0].id}-0` }];
+    }
+    const offsets = available.length >= 5 ? [-2, -1, 0, 1, 2] : [-1, 0, 1];
+    return offsets.map((offset) => {
+      const idx = ((safeIndex + offset) % available.length + available.length) % available.length;
+      return {
+        item: available[idx],
+        idx,
+        isCenter: offset === 0,
+        key: `${available[idx].id}-${offset}`,
+      };
+    });
+  }, [available, safeIndex]);
 
   return (
     <section
@@ -67,166 +112,196 @@ export default function DressUpStage() {
       ref={sectionRef}
       className="relative w-full max-w-4xl mx-auto px-4 min-h-[85vh] flex flex-col items-center justify-center py-12"
     >
-      <div className="text-center space-y-2 relative z-10">
-        <p className="font-hud font-bold text-xs uppercase tracking-[0.3em] text-[#ff2e93]">Dress code</p>
-        <h2 className="font-display text-[26px] sm:text-5xl font-bold text-[#f0e6d2] tracking-wide">
+      {/* Top Hextech skin-select header */}
+      <div className="w-full max-w-xl text-center relative z-10">
+        <p className="font-hud font-bold text-xs uppercase tracking-[0.3em] text-[#ff2e93]">
+          Dress code
+        </p>
+        <h2 className="mt-1 font-display text-[26px] sm:text-5xl font-bold text-[#f0e6d2] tracking-wide uppercase">
           Don&apos;t forget to dress up
         </h2>
-        <p className="text-sm sm:text-base text-slate-300 max-w-md mx-auto">
+        <p className="mt-2 text-sm sm:text-base text-slate-300 max-w-md mx-auto">
           Come as your favorite game character. Any game, any era. Best costume gets bragging rights.
         </p>
+
+        {/* LoL-style gold top divider with cyan center accent */}
+        <div aria-hidden="true" className="mt-5 flex items-center justify-center gap-2">
+          <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#785a28] to-[#c8aa6e]" />
+          <div className="h-1.5 w-16 rounded-full bg-gradient-to-r from-[#005a82] via-[#0ac8b9] to-[#005a82] shadow-[0_0_12px_rgba(10,200,185,0.7)]" />
+          <div className="h-px flex-1 bg-gradient-to-l from-transparent via-[#785a28] to-[#c8aa6e]" />
+        </div>
       </div>
 
-      {/* Hologram projector */}
-      <div className="relative mt-6 w-[320px] h-[440px] sm:w-[440px] sm:h-[540px] select-none">
-        {/* Light beam rising from the projector */}
+      {/* Circular Hextech Skin Select Frame */}
+      <div className="relative mt-6 w-[280px] h-[280px] sm:w-[360px] sm:h-[360px] select-none flex items-center justify-center">
+        {/* Subtle ambient cyan/gold glow behind the ring */}
         <div
           aria-hidden="true"
-          className="absolute left-1/2 -translate-x-1/2 bottom-[44px] w-[300px] sm:w-[400px] h-[88%] pointer-events-none"
-          style={{
-            background:
-              "linear-gradient(to top, rgba(126,249,255,0.5) 0%, rgba(126,249,255,0.16) 45%, rgba(126,249,255,0) 100%)",
-            clipPath: "polygon(36% 100%, 64% 100%, 100% 0, 0 0)",
-            filter: "blur(6px)",
-            animation: "holoBeamFlicker 4s ease-in-out infinite",
-          }}
+          className="pointer-events-none absolute inset-4 rounded-full bg-[radial-gradient(circle,rgba(10,200,185,0.18)_0%,rgba(1,10,19,0)_70%)]"
         />
 
-        {/* Character */}
-        <div
-          className="absolute left-1/2 -translate-x-1/2 bottom-[58px] h-[80%] w-[90%] flex items-end justify-center"
-          style={{ perspective: "900px" }}
+        {/* SVG outer gold ring + radial tick marks */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 400 400"
+          className="pointer-events-none absolute inset-0 h-full w-full"
         >
+          {/* Outer thin gold ring */}
+          <circle
+            cx="200"
+            cy="200"
+            r="194"
+            fill="none"
+            stroke="#c8aa6e"
+            strokeWidth="1.75"
+            strokeOpacity="0.85"
+          />
+          {/* Inner gold ring */}
+          <circle
+            cx="200"
+            cy="200"
+            r="184"
+            fill="none"
+            stroke="#785a28"
+            strokeWidth="1.25"
+            strokeOpacity="0.85"
+          />
+          {/* Radial tick marks around the inside of the ring */}
+          <circle
+            cx="200"
+            cy="200"
+            r="175"
+            fill="none"
+            stroke="#c8aa6e"
+            strokeWidth="9"
+            strokeDasharray="1.5 6.5"
+            strokeOpacity="0.45"
+          />
+        </svg>
+
+        {/* Inner circular viewport */}
+        <div className="relative w-[244px] h-[244px] sm:w-[314px] sm:h-[314px] rounded-full overflow-hidden border border-[#c8aa6e]/50 bg-[radial-gradient(circle_at_50%_35%,#13273d_0%,#08111e_65%,#010a13_100%)] shadow-[inset_0_0_40px_rgba(0,0,0,0.85)]">
           {current ? (
-            <div
-              key={current.id}
-              className="relative h-full w-full flex items-end justify-center"
-              style={{
-                animation: turning
-                  ? `holoTurnOut ${TURN_MS}ms ease-in forwards`
-                  : `holoTurnIn ${TURN_MS}ms ease-out both`,
-              }}
-            >
-              <div className="relative h-full w-full" style={{ animation: "holoFloatY 3s ease-in-out infinite" }}>
-                <HologramImage src={current.src} cutout={current.cutout} alt={`${current.name} from ${current.game}`} />
+            <div key={current.id} className="relative h-full w-full">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={current.src}
+                alt={`${current.name} from ${current.game}`}
+                className={`h-full w-full transition-opacity duration-300 ${
+                  current.cutout
+                    ? "object-contain object-bottom pt-3 px-4"
+                    : "object-cover object-center"
+                }`}
+              />
+              {/* Bottom vignette so the skin name reads cleanly */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#010a13] via-[#010a13]/75 to-transparent"
+              />
+              {/* Skin / character name inside the bottom of the circle */}
+              <div className="absolute inset-x-4 bottom-4 text-center">
+                <p className="font-display italic text-lg sm:text-2xl font-bold text-[#f0e6d2] tracking-wide drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
+                  {current.name}
+                </p>
+                {current.game && (
+                  <p
+                    className="font-hud text-[10px] sm:text-[11px] uppercase tracking-[0.26em] drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]"
+                    style={{ color: current.accent }}
+                  >
+                    {current.game}
+                  </p>
+                )}
               </div>
             </div>
           ) : (
-            <EmptyHologram />
+            <EmptyPortrait />
           )}
-        </div>
-
-        {/* Projector base */}
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 flex flex-col items-center">
-          <div
-            className="w-[260px] sm:w-[340px] h-[36px] rounded-[50%] -mb-[22px]"
-            style={{
-              background: "radial-gradient(ellipse, rgba(126,249,255,0.55) 0%, rgba(126,249,255,0.15) 45%, rgba(126,249,255,0) 72%)",
-            }}
-          />
-          <div className="flex items-end gap-1 h-4 mb-1 relative">
-            {[0, 0.14, 0.28, 0.08, 0.36, 0.2, 0.12, 0.32, 0.05, 0.24, 0.16, 0.4].map((delay, i) => (
-              <span
-                key={i}
-                className="animate-eq-bar w-1.5 h-full rounded-t-sm bg-gradient-to-t from-[#0ac8b9] via-[#7ef9ff] to-[#ff2e93]"
-                style={{ animationDelay: `${delay}s` }}
-              />
-            ))}
-          </div>
-          <div className="w-52 sm:w-72 h-1.5 rounded-full bg-gradient-to-r from-transparent via-[#7ef9ff] to-transparent shadow-[0_0_18px_4px_rgba(10,200,185,0.85)]" />
-          <div className="w-60 sm:w-80 h-3 rounded-b-xl bg-gradient-to-b from-[#1e293b] to-[#090d1a] border border-[#c8aa6e]/40 shadow-[0_8px_20px_rgba(0,0,0,0.8)]" />
         </div>
       </div>
 
-      {/* Name plate + picker */}
-      <div className="mt-5 flex flex-col items-center gap-3 min-h-[76px]">
-        {current && (
-          <div key={current.id} className="text-center" style={{ animation: "holoLabelIn 0.4s ease-out both" }}>
-            <p className="font-display text-2xl sm:text-3xl font-bold text-white tracking-wider [text-shadow:0_0_14px_rgba(126,249,255,0.6)]">
-              {current.name}
-            </p>
-            <p className="font-hud text-[11px] sm:text-xs uppercase tracking-[0.3em]" style={{ color: current.accent }}>
-              {current.game}
-            </p>
-          </div>
-        )}
-        {available.length > 1 && (
+      {/* Dot indicators + gold underline bar */}
+      {available.length > 1 && (
+        <div className="mt-4 flex flex-col items-center gap-2">
           <div className="flex items-center gap-2">
             {available.map((c, i) => {
-              const active = current?.id === c.id;
+              const active = i === safeIndex;
               return (
                 <button
                   key={c.id}
                   type="button"
-                  aria-label={`Show ${c.name}`}
-                  onClick={() => !active && turnTo(i)}
-                  className={`h-2 rounded-full transition-all cursor-pointer ${
-                    active ? "w-6 bg-[#7ef9ff] shadow-[0_0_8px_#7ef9ff]" : "w-2 bg-slate-600 hover:bg-slate-400"
+                  aria-label={`Select ${c.name}`}
+                  onClick={() => selectIndex(i)}
+                  className={`h-2 w-2 rounded-full border transition-all cursor-pointer ${
+                    active
+                      ? "border-[#f0e6d2] bg-[#c8aa6e] scale-125 shadow-[0_0_8px_rgba(200,170,110,0.9)]"
+                      : "border-[#785a28] bg-[#010a13] hover:border-[#c8aa6e]"
                   }`}
                 />
               );
             })}
           </div>
-        )}
-      </div>
+          <div aria-hidden="true" className="h-px w-48 sm:w-64 bg-gradient-to-r from-transparent via-[#785a28] to-transparent" />
+        </div>
+      )}
+
+      {/* Thumbnail Carousel (< [thumb] [ACTIVE] [thumb] >) */}
+      {available.length > 0 && (
+        <div className="mt-4 flex items-center justify-center gap-2 sm:gap-3 w-full max-w-xl">
+          <button
+            type="button"
+            aria-label="Previous costume"
+            disabled={available.length < 2}
+            onClick={() => selectIndex(safeIndex - 1)}
+            className="p-1.5 sm:p-2 text-[#c8aa6e] hover:text-[#f0e6d2] disabled:opacity-30 transition-colors cursor-pointer shrink-0"
+          >
+            <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
+          </button>
+
+          <div className="flex items-center justify-center gap-2 sm:gap-2.5 overflow-hidden py-1">
+            {visibleThumbs.map(({ item, idx, isCenter, key }) => (
+              <button
+                key={key}
+                type="button"
+                aria-label={`Preview ${item.name}`}
+                onClick={() => selectIndex(idx)}
+                className={`relative overflow-hidden transition-all cursor-pointer shrink-0 bg-[#07101f] ${
+                  isCenter
+                    ? "w-20 h-14 sm:w-28 sm:h-18 border-2 border-[#c8aa6e] shadow-[0_0_16px_rgba(200,170,110,0.45)] opacity-100 scale-105 z-10"
+                    : "w-14 h-10 sm:w-20 sm:h-14 border border-[#463714] opacity-55 hover:opacity-90 hover:border-[#785a28]"
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={item.src}
+                  alt={item.name}
+                  className={`h-full w-full ${
+                    item.cutout ? "object-contain object-top pt-0.5" : "object-cover object-center"
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            aria-label="Next costume"
+            disabled={available.length < 2}
+            onClick={() => selectIndex(safeIndex + 1)}
+            className="p-1.5 sm:p-2 text-[#c8aa6e] hover:text-[#f0e6d2] transition-colors disabled:opacity-30 cursor-pointer shrink-0"
+          >
+            <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
+          </button>
+        </div>
+      )}
     </section>
   );
 }
 
-/** Character image with hologram tint, scan lines and a soft glow. */
-function HologramImage({ src, cutout, alt }: { src: string; cutout: boolean; alt: string }) {
-  // Cutouts: tint follows the character's shape. Photos: fade the rectangle edges away.
-  const shapeMask = cutout
-    ? { maskImage: `url("${src}")`, WebkitMaskImage: `url("${src}")` }
-    : {
-        maskImage: "radial-gradient(ellipse 48% 50% at 50% 48%, black 55%, transparent 100%)",
-        WebkitMaskImage: "radial-gradient(ellipse 48% 50% at 50% 48%, black 55%, transparent 100%)",
-      };
-  const maskLayout: React.CSSProperties = {
-    maskSize: "contain",
-    WebkitMaskSize: "contain",
-    maskRepeat: "no-repeat",
-    WebkitMaskRepeat: "no-repeat",
-    maskPosition: "center bottom",
-    WebkitMaskPosition: "center bottom",
-  };
-
-  return (
-    <div
-      className="relative h-full w-full"
-      style={{ animation: "holoGlitch 5s steps(1) infinite", ...(cutout ? {} : { ...shapeMask, ...maskLayout }) }}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt={alt}
-        className="absolute inset-0 h-full w-full object-contain object-bottom"
-        style={{
-          opacity: 0.92,
-          filter: "saturate(0.85) brightness(1.08) drop-shadow(0 0 14px rgba(126,249,255,0.55))",
-        }}
-      />
-      {/* Cyan tint + scan lines, limited to the character */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 pointer-events-none mix-blend-screen"
-        style={{
-          background:
-            "repeating-linear-gradient(to bottom, rgba(126,249,255,0.22) 0px, rgba(126,249,255,0.22) 1px, rgba(126,249,255,0) 2px, rgba(126,249,255,0) 4px), linear-gradient(to top, rgba(126,249,255,0.3), rgba(126,249,255,0.08))",
-          animation: "holoScan 2.4s linear infinite",
-          ...shapeMask,
-          ...maskLayout,
-        }}
-      />
-    </div>
-  );
-}
-
 /** Shown only if no character images are available yet. */
-function EmptyHologram() {
+function EmptyPortrait() {
   return (
-    <div className="h-full w-full flex items-center justify-center" style={{ animation: "holoFloatY 3s ease-in-out infinite" }}>
-      <span className="font-display text-[140px] sm:text-[180px] font-bold text-[#7ef9ff]/70 [text-shadow:0_0_30px_rgba(126,249,255,0.8)]">
+    <div className="h-full w-full flex items-center justify-center">
+      <span className="font-display text-[110px] sm:text-[140px] font-bold text-[#c8aa6e]/70 [text-shadow:0_0_24px_rgba(200,170,110,0.5)]">
         ?
       </span>
     </div>
