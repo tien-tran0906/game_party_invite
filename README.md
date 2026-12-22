@@ -14,7 +14,7 @@ Interactive 3D party invitation for **Milind & Tien's New Year's House Party** (
 ### 1. Set up the email notification (your own Gmail account)
 1. Turn on 2-Step Verification on the Gmail account you want to send from, if it isn't on already: https://myaccount.google.com/security
 2. Create an App Password: https://myaccount.google.com/apppasswords — name it anything (e.g. "party-invite") and copy the 16-character password. This is not your normal Gmail password, and is scoped to this one use.
-3. See `.env.example` for the three env vars this needs (`GMAIL_USER`, `GMAIL_APP_PASSWORD`, `NOTIFY_EMAIL`).
+3. See `.env.example` for the three env vars this needs (`GMAIL_USER`, `GMAIL_APP_PASSWORD`, `NOTIFY_EMAIL`). `NOTIFY_EMAIL` can be the same address as `GMAIL_USER` — sending the notification to yourself — or a different one.
 
 ### 2. Push to GitHub and import into Vercel
 1. Push this branch/repo to GitHub (already done if you're reading this from the repo).
@@ -22,13 +22,12 @@ Interactive 3D party invitation for **Milind & Tien's New Year's House Party** (
 3. Before the first deploy (or after, then redeploy), go to the project's **Settings → Environment Variables** and add:
    - `GMAIL_USER` = the Gmail address from step 1
    - `GMAIL_APP_PASSWORD` = the app password from step 1
-   - `NOTIFY_EMAIL` = the address that should receive RSVPs — any address, not just `GMAIL_USER`
-   - `DISCORD_WEBHOOK_URL` = (optional) a Discord channel webhook URL for an instant second notification channel — see `.env.example`
+   - `NOTIFY_EMAIL` = the address that should receive RSVPs — can be the same as `GMAIL_USER`, or a different one
 4. Deploy. Vercel gives you a public URL like `https://your-project.vercel.app` — that's the link to paste into the group chat.
 
 ### 3. Test before sharing
 1. Open the deployed URL yourself and submit a test RSVP (both Accept and Decline).
-2. Confirm the email/Discord notification arrives, and check **Vercel → your project → Logs** for the `[PARTY RSVP]` line either way — that's always written even if no notification channel is configured.
+2. Confirm the notification email arrives, and check **Vercel → your project → Logs** for the `[PARTY RSVP]` line either way — that's always written even if the email env vars aren't configured.
 3. Only then share the link in the group chat.
 
 Even without any env vars set, every RSVP is still logged in **Vercel Runtime Logs**, and guests get a one-click **Copy RSVP Summary** button to paste manually as a fallback.

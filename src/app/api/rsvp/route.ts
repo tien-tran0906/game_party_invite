@@ -56,62 +56,10 @@ export async function POST(req: NextRequest) {
       }${plusOneSummary} | Note: ${note || "None"}`
     );
 
-    // 1. Optional Discord Webhook notification
-    const discordWebhook = process.env.DISCORD_WEBHOOK_URL;
-    if (discordWebhook) {
-      try {
-        const isAccepted = status === "accepted";
-        const discordRes = await fetch(discordWebhook, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: "New Year's Party Bot",
-            embeds: [
-              {
-                title: isAccepted
-                  ? `✅ ${name} ACCEPTED the Match!`
-                  : `❌ ${name} DECLINED the Match`,
-                description: `**Event:** Milind & Tien's New Year's House Party, LoL × GTA gaming theme (Jan 9, 5:00 PM)`,
-                color: isAccepted ? 0x0ac8b9 : 0xef4444,
-                fields: [
-                  { name: "Guest", value: name, inline: true },
-                  { name: "Gamer Tag", value: gamerTag, inline: true },
-                  {
-                    name: "Response",
-                    value: isAccepted ? "LOCKED IN" : "DECLINED",
-                    inline: true,
-                  },
-                  ...(cosplay ? [{ name: "Cosplay", value: cosplay, inline: true }] : []),
-                  ...(hasPlusOne
-                    ? [
-                        {
-                          name: "+1",
-                          value: `${plusOneName || "Guest"} (${plusOneTag || "no tag"}) as ${plusOneCosplay || "Mystery"}`,
-                        },
-                      ]
-                    : []),
-                  ...(note ? [{ name: "Note / Main", value: note }] : []),
-                ],
-                timestamp,
-              },
-            ],
-          }),
-        });
-        if (discordRes.ok) {
-          notifiedVia.push("discord");
-        } else {
-          console.error(
-            `[PARTY RSVP] Discord webhook failed: ${discordRes.status} ${await discordRes.text()}`
-          );
-        }
-      } catch (err) {
-        console.error("[PARTY RSVP] Discord webhook error:", err);
-      }
-    }
-
-    // 2. Optional Email notification, sent via Gmail SMTP using an App Password.
+    // Email notification, sent via Gmail SMTP using an App Password.
     // GMAIL_USER is the sending Gmail account; NOTIFY_EMAIL is who receives the
-    // RSVP (can be any address — not restricted to GMAIL_USER). See .env.example.
+    // RSVP — it can be the same address as GMAIL_USER (sending a notification
+    // to yourself), or a different one. See .env.example.
     const gmailUser = process.env.GMAIL_USER;
     const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
     const notifyEmail = process.env.NOTIFY_EMAIL;
