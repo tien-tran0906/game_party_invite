@@ -334,6 +334,10 @@ function HologramPhoto({
         className="absolute inset-0 h-full w-full object-cover"
         style={{
           opacity: 0.94,
+          // These photos are tall character splash art; a centered crop
+          // against this near-square card cuts off the head, so anchor
+          // the crop near the top instead of dead center.
+          objectPosition: "50% 12%",
           filter: "saturate(0.9) brightness(1.08) drop-shadow(0 0 14px rgba(126,249,255,0.5))",
           ...shapeMask,
           ...maskLayout,
