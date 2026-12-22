@@ -35,8 +35,18 @@ export default function Map3DScene() {
       ([entry]) => {
         isVisibleRef.current = entry.isIntersecting;
         if (entry.isIntersecting) {
-          setShouldInit(true);
           resumeRef.current?.();
+          // This section sits right at the top of the page, so it's
+          // already intersecting the instant the envelope hands off to
+          // the main content. Build the scene on the next idle slot
+          // instead of this frame, so the one-time shader-compile/shadow
+          // setup cost doesn't stall the smoke-clear animation that's
+          // covering the swap.
+          const idle: typeof window.requestIdleCallback =
+            typeof window.requestIdleCallback === "function"
+              ? window.requestIdleCallback
+              : ((cb: () => void) => window.setTimeout(cb, 150)) as typeof window.requestIdleCallback;
+          idle(() => setShouldInit(true), { timeout: 400 });
         }
       },
       { rootMargin: "250px 0px" }
@@ -122,7 +132,9 @@ export default function Map3DScene() {
     const sun = new THREE.DirectionalLight(0xfff0dd, 1.6);
     sun.position.set(-6, 12, 8);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
+    // A 2048 soft shadow map was overkill for a card-sized scene; this is
+    // never shown full-screen, and the drop cuts the shadow pass cost ~4x.
+    sun.shadow.mapSize.set(isMobile ? 768 : 1024, isMobile ? 768 : 1024);
     const sc = sun.shadow.camera;
     sc.left = -8;
     sc.right = 8;
