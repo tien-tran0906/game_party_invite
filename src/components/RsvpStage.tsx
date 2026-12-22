@@ -411,7 +411,7 @@ export default function RsvpStage() {
                       className={`flex-1 p-[2px] transition-colors ${
                         selected === "declined"
                           ? "bg-gradient-to-b from-rose-300 via-rose-500 to-rose-800"
-                          : "bg-gradient-to-b from-[#463714] via-[#463714] to-[#2a2410]"
+                          : "bg-[#463714]/70"
                       }`}
                       style={{ clipPath: HEX_CLIP }}
                     >
@@ -426,7 +426,7 @@ export default function RsvpStage() {
                         className={`relative block w-full overflow-hidden py-3 sm:py-3.5 font-display text-[13px] sm:text-base font-bold uppercase tracking-[0.18em] sm:tracking-[0.25em] transition-all active:scale-[0.98] disabled:opacity-60 cursor-pointer ${
                           selected === "declined"
                             ? "bg-gradient-to-br from-rose-500/80 via-rose-600/70 to-rose-900/80 text-[#fff1f2] shadow-[inset_0_0_22px_rgba(244,63,94,0.45)]"
-                            : "bg-transparent text-[#a09b8c] hover:text-rose-200 hover:bg-rose-500/5"
+                            : "bg-[#010a13] text-[#a09b8c] hover:bg-rose-500/10 hover:text-rose-200"
                         }`}
                       >
                         <span className="relative">
