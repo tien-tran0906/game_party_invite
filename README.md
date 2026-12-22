@@ -9,14 +9,27 @@ Interactive 3D party invitation for **Milind & Tien's Gaming Night** (January 9t
 4. **League of Legends Match-Found RSVP**: Classic Hextech Accept / Decline queue pop modal wired to `/api/rsvp`.
 
 ## Deploying to Vercel & Getting RSVP Notifications
-1. Push this repo to GitHub and import it in [Vercel](https://vercel.com), or run `npx vercel`.
-2. To receive instant notifications whenever someone Accepts or Declines, add **either** (or both) in your Vercel Project → **Settings → Environment Variables**:
-   - **Discord (recommended, free & instant):**
-     - `DISCORD_WEBHOOK_URL` = your Discord channel webhook URL
-   - **Email via Resend:**
-     - `RESEND_API_KEY` = your Resend API key
-     - `NOTIFY_EMAIL` = your email address
-3. Even without env vars, all RSVPs are logged in **Vercel Runtime Logs**, and guests get a one-click **Copy RSVP Summary** button.
+
+### 1. Set up the email notification (Resend)
+1. Sign up at [resend.com](https://resend.com) using the email address that should receive RSVPs.
+2. Dashboard → **API Keys** → Create API Key → copy it.
+3. Note: without verifying your own domain in Resend, their sandbox sender can only deliver to the one address that signed up for the account — see `.env.example` for details and the workaround if you want a second person notified too.
+
+### 2. Push to GitHub and import into Vercel
+1. Push this branch/repo to GitHub (already done if you're reading this from the repo).
+2. Go to [vercel.com/new](https://vercel.com/new), sign in with GitHub, and import this repository. Vercel auto-detects Next.js — no build config needed.
+3. Before the first deploy (or after, then redeploy), go to the project's **Settings → Environment Variables** and add:
+   - `RESEND_API_KEY` = the key from step 1
+   - `NOTIFY_EMAIL` = the same email address you signed up to Resend with
+   - `DISCORD_WEBHOOK_URL` = (optional) a Discord channel webhook URL for an instant, domain-free, second notification channel — see `.env.example`
+4. Deploy. Vercel gives you a public URL like `https://your-project.vercel.app` — that's the link to paste into the group chat.
+
+### 3. Test before sharing
+1. Open the deployed URL yourself and submit a test RSVP (both Accept and Decline).
+2. Confirm the email/Discord notification arrives, and check **Vercel → your project → Logs** for the `[PARTY RSVP]` line either way — that's always written even if no notification channel is configured.
+3. Only then share the link in the group chat.
+
+Even without any env vars set, every RSVP is still logged in **Vercel Runtime Logs**, and guests get a one-click **Copy RSVP Summary** button to paste manually as a fallback.
 
 ## Background Music (GTA & League of Legends)
 - On GTA scenes (`Details & Map` and `3D Menu`), the app automatically plays `/audio/gta-san-andreas.mp3` if present, or falls back to a built-in West Coast synth groove.
