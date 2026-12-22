@@ -1018,7 +1018,12 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     });
-    const smoke = new SmokeSystem(scene, smokeTextures, 180);
+    // Pool trimmed from 180: with the rocket trail and explosion burst below,
+    // this many sprites were staying active (and getting updated+rendered
+    // every frame) for seconds across the impact -> page-swap window, right
+    // when the smoke-clear overlay and the next page are also competing for
+    // main-thread time.
+    const smoke = new SmokeSystem(scene, smokeTextures, 120);
     const smokeGrays = [0x7d8089, 0x666a73, 0x9a9da5, 0x55585f];
     const pickGray = () => smokeGrays[Math.floor(Math.random() * smokeGrays.length)];
     const randomSpread = (amount: number) =>
@@ -1035,7 +1040,7 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
     // Thick smoke screen that bursts out of the impact point and fills the view
     const spawnSmokeScreen = (center: THREE.Vector3) => {
       // Dense, fire-lit core that rolls outward
-      for (let i = 0; i < 35; i++) {
+      for (let i = 0; i < 24; i++) {
         const dir = new THREE.Vector3(
           Math.random() - 0.5,
           Math.random() - 0.5,
@@ -1056,8 +1061,8 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
         });
       }
       // Wide wall of smoke pushing out to the screen edges and toward the camera
-      for (let i = 0; i < 40; i++) {
-        const angle = (i / 40) * Math.PI * 2 + Math.random() * 0.3;
+      for (let i = 0; i < 26; i++) {
+        const angle = (i / 26) * Math.PI * 2 + Math.random() * 0.3;
         const velocity = new THREE.Vector3(
           Math.cos(angle) * (3 + Math.random() * 5),
           Math.sin(angle) * (2 + Math.random() * 3.5),
@@ -1271,7 +1276,10 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
           prevTail.copy(_rocketTail);
           hasPrevTail = true;
         }
-        trailAccumulator += dt * 70;
+        // Trimmed from 70/s: still reads as a continuous trail, with fewer
+        // sprites left alive (and animated every frame) by the time impact
+        // adds its own burst on top.
+        trailAccumulator += dt * 45;
         const trailCount = Math.floor(trailAccumulator);
         trailAccumulator -= trailCount;
         for (let i = 0; i < trailCount; i++) {

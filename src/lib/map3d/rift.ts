@@ -212,8 +212,10 @@ export function buildRift() {
     return (top * (1 - fy) + bot * fy) * WALL_H;
   };
 
-  // Terrain: raise vertices by the height map, then recompute normals so slopes shade
-  const SEG = 80;
+  // Terrain: raise vertices by the height map, then recompute normals so slopes shade.
+  // 48 keeps the painted terrain smooth at this card's viewing distance while
+  // cutting the per-vertex height lookup and normal recompute below by ~63%.
+  const SEG = 48;
   const geo = new THREE.PlaneGeometry(S, S, SEG, SEG);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position as THREE.BufferAttribute;
