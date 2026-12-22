@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import nodemailer from "nodemailer";
 
 // Escapes user-supplied text before it's interpolated into the notification email's HTML.
 function escapeHtml(value: string): string {
@@ -108,55 +109,47 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 2. Optional Resend Email notification
-    // NOTIFY_EMAIL must match the email address that owns the Resend account unless
-    // a custom sending domain has been verified there — see .env.example.
-    const resendKey = process.env.RESEND_API_KEY;
+    // 2. Optional Email notification, sent via Gmail SMTP using an App Password.
+    // GMAIL_USER is the sending Gmail account; NOTIFY_EMAIL is who receives the
+    // RSVP (can be any address — not restricted to GMAIL_USER). See .env.example.
+    const gmailUser = process.env.GMAIL_USER;
+    const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
     const notifyEmail = process.env.NOTIFY_EMAIL;
-    if (resendKey && notifyEmail) {
+    if (gmailUser && gmailAppPassword && notifyEmail) {
       try {
         const isAccepted = status === "accepted";
-        const resendRes = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${resendKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            from: "Christmas Party Invite <onboarding@resend.dev>",
-            to: [notifyEmail],
-            subject: `[Christmas Party RSVP] ${name} ${isAccepted ? "ACCEPTED" : "DECLINED"}`,
-            html: `
-              <h2>${isAccepted ? "✅ Match Accepted!" : "❌ Match Declined"}</h2>
-              <p><strong>Guest:</strong> ${escapeHtml(name)}</p>
-              <p><strong>Gamer Tag:</strong> ${escapeHtml(gamerTag)}</p>
-              <p><strong>Status:</strong> ${status.toUpperCase()}</p>
-              <p><strong>Cosplay:</strong> ${escapeHtml(cosplay) || "None"}</p>
-              ${
-                hasPlusOne
-                  ? `<p><strong>+1:</strong> ${escapeHtml(plusOneName) || "Guest"} (${
-                      escapeHtml(plusOneTag) || "no tag"
-                    }) as ${escapeHtml(plusOneCosplay) || "Mystery"}</p>`
-                  : ""
-              }
-              <p><strong>Note:</strong> ${escapeHtml(note) || "None"}</p>
-              <p><strong>Time:</strong> ${timestamp}</p>
-            `,
-          }),
+        const transporter = nodemailer.createTransport({
+          service: "gmail",
+          auth: { user: gmailUser, pass: gmailAppPassword },
         });
-        if (resendRes.ok) {
-          notifiedVia.push("email");
-        } else {
-          console.error(
-            `[PARTY RSVP] Resend email failed: ${resendRes.status} ${await resendRes.text()}`
-          );
-        }
+        await transporter.sendMail({
+          from: `Christmas Party Invite <${gmailUser}>`,
+          to: notifyEmail,
+          subject: `[Christmas Party RSVP] ${name} ${isAccepted ? "ACCEPTED" : "DECLINED"}`,
+          html: `
+            <h2>${isAccepted ? "✅ Match Accepted!" : "❌ Match Declined"}</h2>
+            <p><strong>Guest:</strong> ${escapeHtml(name)}</p>
+            <p><strong>Gamer Tag:</strong> ${escapeHtml(gamerTag)}</p>
+            <p><strong>Status:</strong> ${status.toUpperCase()}</p>
+            <p><strong>Cosplay:</strong> ${escapeHtml(cosplay) || "None"}</p>
+            ${
+              hasPlusOne
+                ? `<p><strong>+1:</strong> ${escapeHtml(plusOneName) || "Guest"} (${
+                    escapeHtml(plusOneTag) || "no tag"
+                  }) as ${escapeHtml(plusOneCosplay) || "Mystery"}</p>`
+                : ""
+            }
+            <p><strong>Note:</strong> ${escapeHtml(note) || "None"}</p>
+            <p><strong>Time:</strong> ${timestamp}</p>
+          `,
+        });
+        notifiedVia.push("email");
       } catch (err) {
-        console.error("[PARTY RSVP] Resend email error:", err);
+        console.error("[PARTY RSVP] Gmail SMTP email error:", err);
       }
-    } else if (resendKey || notifyEmail) {
+    } else if (gmailUser || gmailAppPassword || notifyEmail) {
       console.warn(
-        "[PARTY RSVP] Email notification skipped: both RESEND_API_KEY and NOTIFY_EMAIL must be set."
+        "[PARTY RSVP] Email notification skipped: GMAIL_USER, GMAIL_APP_PASSWORD, and NOTIFY_EMAIL must all be set."
       );
     }
 

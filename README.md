@@ -10,18 +10,19 @@ Interactive 3D party invitation for **Milind & Tien's Gaming Night** (January 9t
 
 ## Deploying to Vercel & Getting RSVP Notifications
 
-### 1. Set up the email notification (Resend)
-1. Sign up at [resend.com](https://resend.com) using the email address that should receive RSVPs.
-2. Dashboard → **API Keys** → Create API Key → copy it.
-3. Note: without verifying your own domain in Resend, their sandbox sender can only deliver to the one address that signed up for the account — see `.env.example` for details and the workaround if you want a second person notified too.
+### 1. Set up the email notification (your own Gmail account)
+1. Turn on 2-Step Verification on the Gmail account you want to send from, if it isn't on already: https://myaccount.google.com/security
+2. Create an App Password: https://myaccount.google.com/apppasswords — name it anything (e.g. "party-invite") and copy the 16-character password. This is not your normal Gmail password, and is scoped to this one use.
+3. See `.env.example` for the three env vars this needs (`GMAIL_USER`, `GMAIL_APP_PASSWORD`, `NOTIFY_EMAIL`).
 
 ### 2. Push to GitHub and import into Vercel
 1. Push this branch/repo to GitHub (already done if you're reading this from the repo).
 2. Go to [vercel.com/new](https://vercel.com/new), sign in with GitHub, and import this repository. Vercel auto-detects Next.js — no build config needed.
 3. Before the first deploy (or after, then redeploy), go to the project's **Settings → Environment Variables** and add:
-   - `RESEND_API_KEY` = the key from step 1
-   - `NOTIFY_EMAIL` = the same email address you signed up to Resend with
-   - `DISCORD_WEBHOOK_URL` = (optional) a Discord channel webhook URL for an instant, domain-free, second notification channel — see `.env.example`
+   - `GMAIL_USER` = the Gmail address from step 1
+   - `GMAIL_APP_PASSWORD` = the app password from step 1
+   - `NOTIFY_EMAIL` = the address that should receive RSVPs — any address, not just `GMAIL_USER`
+   - `DISCORD_WEBHOOK_URL` = (optional) a Discord channel webhook URL for an instant second notification channel — see `.env.example`
 4. Deploy. Vercel gives you a public URL like `https://your-project.vercel.app` — that's the link to paste into the group chat.
 
 ### 3. Test before sharing
