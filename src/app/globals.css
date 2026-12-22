@@ -318,6 +318,16 @@ body {
 }
 
 /* ---------- Dress up holographic carousel ---------- */
+@keyframes crestSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes crestSpinReverse {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
 .cyber-floor {
   background-image:
     linear-gradient(to right, rgba(10, 200, 185, 0.14) 1px, transparent 1px),

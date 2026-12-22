@@ -228,8 +228,10 @@ function CostumeCard({ costume, isActive }: { costume: Costume; isActive: boolea
       >
         {imgOk && costume.src ? (
           <HologramPhoto src={costume.src} cutout={!!costume.cutout} accent={costume.accent} alt={costume.name} />
+        ) : costume.theme === "lol" ? (
+          <HextechCrest icon={Icon} accent={costume.accent} />
         ) : (
-          <HoloEmblem icon={Icon} accent={costume.accent} />
+          <SignalBadge icon={Icon} accent={costume.accent} />
         )}
         {/* Scanlines over the whole visual */}
         <div
@@ -306,21 +308,97 @@ function HologramPhoto({
   );
 }
 
-/** Placeholder holo-ID shown until a real cutout image is dropped in. */
-function HoloEmblem({ icon: Icon, accent }: { icon: LucideIcon; accent: string }) {
+const HEX_OUTER = "50,8 86,29 86,71 50,92 14,71 14,29";
+const HEX_INNER = "50,20 76,35 76,65 50,80 24,65 24,35";
+const HEX_VERTICES: [number, number][] = [
+  [50, 8],
+  [86, 29],
+  [86, 71],
+  [50, 92],
+  [14, 71],
+  [14, 29],
+];
+
+/**
+ * Original hextech-style rune crest for the League of Legends costumes:
+ * two counter-rotating hex rings around a glowing core, no official art.
+ */
+function HextechCrest({ icon: Icon, accent }: { icon: LucideIcon; accent: string }) {
+  const gradId = React.useId().replace(/:/g, "");
   return (
     <div className="h-full w-full flex items-center justify-center" style={{ animation: "holoFloatY 3s ease-in-out infinite" }}>
-      <div className="relative">
-        <div
-          className="absolute inset-0 rounded-full blur-xl"
-          style={{ background: accent, opacity: 0.35 }}
-          aria-hidden="true"
-        />
-        <div
-          className="relative w-20 h-20 sm:w-24 sm:h-24 rotate-45 rounded-2xl border-2 flex items-center justify-center"
-          style={{ borderColor: accent, background: `${accent}1a`, boxShadow: `0 0 30px ${accent}66` }}
-        >
-          <Icon className="w-9 h-9 sm:w-10 sm:h-10 -rotate-45" style={{ color: accent }} />
+      <div className="relative w-28 h-28 sm:w-36 sm:h-36">
+        <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full overflow-visible">
+          <defs>
+            <radialGradient id={`hexGlow-${gradId}`} cx="50%" cy="50%" r="60%">
+              <stop offset="0%" stopColor={accent} stopOpacity="0.4" />
+              <stop offset="100%" stopColor={accent} stopOpacity="0" />
+            </radialGradient>
+          </defs>
+          <circle cx="50" cy="50" r="48" fill={`url(#hexGlow-${gradId})`} />
+          <g style={{ transformOrigin: "50px 50px", animation: "crestSpin 24s linear infinite" }}>
+            <polygon points={HEX_OUTER} fill="none" stroke={accent} strokeWidth="1.5" opacity="0.9" />
+            {HEX_VERTICES.map(([x, y], i) => (
+              <circle key={i} cx={x} cy={y} r="2.2" fill={accent} />
+            ))}
+          </g>
+          <g style={{ transformOrigin: "50px 50px", animation: "crestSpinReverse 17s linear infinite" }}>
+            <polygon points={HEX_INNER} fill="none" stroke={accent} strokeWidth="1" opacity="0.55" strokeDasharray="4 3" />
+          </g>
+        </svg>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Icon className="w-9 h-9 sm:w-11 sm:h-11" style={{ color: accent, filter: `drop-shadow(0 0 10px ${accent})` }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const SKYLINE: Array<[number, number, number]> = [
+  [20, 50, 24],
+  [31, 38, 36],
+  [42, 46, 28],
+  [53, 34, 40],
+  [64, 44, 30],
+  [75, 52, 22],
+];
+
+/**
+ * Original signal-badge for the GTA costumes: a diamond frame over a
+ * silhouette skyline with a rotating radar sweep, no official art.
+ */
+function SignalBadge({ icon: Icon, accent }: { icon: LucideIcon; accent: string }) {
+  const clipId = React.useId().replace(/:/g, "");
+  return (
+    <div className="h-full w-full flex items-center justify-center" style={{ animation: "holoFloatY 3s ease-in-out infinite" }}>
+      <div className="relative w-28 h-28 sm:w-36 sm:h-36">
+        <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full overflow-visible">
+          <defs>
+            <radialGradient id={`badgeGlow-${clipId}`} cx="50%" cy="50%" r="60%">
+              <stop offset="0%" stopColor={accent} stopOpacity="0.38" />
+              <stop offset="100%" stopColor={accent} stopOpacity="0" />
+            </radialGradient>
+            <clipPath id={`diamondClip-${clipId}`}>
+              <polygon points="50,4 96,50 50,96 4,50" />
+            </clipPath>
+          </defs>
+          <circle cx="50" cy="50" r="48" fill={`url(#badgeGlow-${clipId})`} />
+          <g clipPath={`url(#diamondClip-${clipId})`}>
+            <line x1="4" y1="74" x2="96" y2="74" stroke={accent} strokeWidth="0.75" opacity="0.4" />
+            {SKYLINE.map(([x, y, h], i) => (
+              <rect key={i} x={x} y={y} width="9" height={h} fill={accent} opacity="0.22" />
+            ))}
+            {/* Radar sweep with a short fading tail */}
+            <g style={{ transformOrigin: "50px 50px", animation: "crestSpin 3.6s linear infinite" }}>
+              <line x1="50" y1="50" x2="50" y2="4" stroke={accent} strokeWidth="1.5" opacity="0.8" />
+              <line x1="50" y1="50" x2="56" y2="6" stroke={accent} strokeWidth="1" opacity="0.4" />
+              <line x1="50" y1="50" x2="62" y2="9" stroke={accent} strokeWidth="0.75" opacity="0.2" />
+            </g>
+          </g>
+          <polygon points="50,4 96,50 50,96 4,50" fill="none" stroke={accent} strokeWidth="1.5" opacity="0.9" />
+        </svg>
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Icon className="w-9 h-9 sm:w-11 sm:h-11" style={{ color: accent, filter: `drop-shadow(0 0 10px ${accent})` }} />
         </div>
       </div>
     </div>
