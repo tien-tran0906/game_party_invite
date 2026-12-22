@@ -54,7 +54,7 @@ export default function QuestTimelineStage() {
           >
             <span
               aria-hidden="true"
-              className="absolute -left-[38px] sm:-left-[54px] top-6 w-4 h-4 rotate-45 border-2 border-[#060812]"
+              className="absolute -left-[42px] sm:-left-[58px] top-6 w-4 h-4 rotate-45 border-2 border-[#060812]"
               style={{ background: quest.accent, boxShadow: `0 0 12px ${quest.accent}` }}
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
