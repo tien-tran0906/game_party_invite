@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { QUEST_TIMELINE } from "@/lib/timeline";
 
 /**
@@ -75,6 +76,13 @@ export default function QuestTimelineStage() {
             </p>
           </div>
         ))}
+      </div>
+
+      <div className="flex flex-col items-center pt-8 text-slate-400">
+        <span className="font-hud text-xs uppercase tracking-[0.25em]">
+          Scroll for Tonight&apos;s GTA 3D Menu
+        </span>
+        <ChevronDown className="w-5 h-5 mt-1 text-[#0ac8b9]" />
       </div>
     </section>
   );

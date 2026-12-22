@@ -24,7 +24,12 @@ body {
   background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-app), sans-serif;
-  overflow-x: hidden;
+  /* clip, not hidden: `overflow-x: hidden` forces overflow-y to compute as
+     `auto`, which turns html/body into a scroll container of their own and
+     breaks `position: sticky` headers lower in the tree (they stick to that
+     inner container instead of the viewport). `clip` blocks horizontal
+     overflow without that side effect. */
+  overflow-x: clip;
   width: 100%;
 }
 

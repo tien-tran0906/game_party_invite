@@ -115,7 +115,7 @@ export default function HomePage() {
       : null;
 
   return (
-    <main className="min-h-screen w-full overflow-x-hidden flex flex-col relative">
+    <main className="min-h-screen w-full overflow-x-clip flex flex-col relative">
       {/* Sound Toggle on the Envelope Screen */}
       {started && !opened && (
         <div className="fixed top-4 right-4 z-50 flex items-center gap-2">
@@ -235,17 +235,20 @@ export default function HomePage() {
       ) : (
         <div className="flex-1 flex flex-col space-y-20 sm:space-y-28 pb-16">
           <EventDetailsStage />
-          <QuestTimelineStage />
           <div className="relative">
             <JinxGraffiti variant={0} />
-            <FoodMenuStage />
+            <QuestTimelineStage />
           </div>
           <div className="relative">
             <JinxGraffiti variant={1} />
+            <FoodMenuStage />
+          </div>
+          <div className="relative">
+            <JinxGraffiti variant={2} />
             <DressUpStage />
           </div>
           <div ref={rsvpRef} className="relative">
-            <JinxGraffiti variant={2} />
+            <JinxGraffiti variant={3} />
             <RsvpStage />
           </div>
         </div>

@@ -323,7 +323,7 @@ export default function EventDetailsStage() {
 
         <div className="flex flex-col items-center pt-4 text-slate-400">
           <span className="font-hud text-xs uppercase tracking-[0.25em]">
-            Scroll for Tonight&apos;s GTA 3D Menu
+            Scroll for the Quest Timeline
           </span>
           <ChevronDown className="w-5 h-5 mt-1 text-[#ff2e93]" />
         </div>

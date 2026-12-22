@@ -41,9 +41,15 @@ const LAYOUTS: Tag[][] = [
     { ...T("pow", 186, 88), left: "56%", top: "56%", size: 130, rotate: -7, glow: "#ff4fa8" },
     { ...T("bear", 118, 120), left: "82%", top: "42%", size: 62, rotate: 15, glow: "#5ad8f0" },
   ],
+  [
+    { ...T("bullet", 68, 44), left: "22%", top: "42%", size: 46, rotate: 18, glow: "#ff4fa8", hideOnPhone: true },
+    { ...T("star", 146, 156), left: "50%", top: "54%", size: 108, rotate: -10, glow: "#5ad8f0" },
+    { ...T("wing", 245, 186), left: "78%", top: "40%", size: 92, rotate: 9, glow: "#b5f05a" },
+    { ...T("smiley", 98, 110), left: "14%", top: "72%", size: 48, rotate: -8, glow: "#2ab0f5", hideOnPhone: true },
+  ],
 ];
 
-export default function JinxGraffiti({ variant }: { variant: 0 | 1 | 2 }) {
+export default function JinxGraffiti({ variant }: { variant: 0 | 1 | 2 | 3 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(false);
 

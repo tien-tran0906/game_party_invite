@@ -124,7 +124,7 @@ export default function FoodMenuStage() {
 
       <div className="flex flex-col items-center pt-4 text-slate-400">
         <span className="font-hud text-xs uppercase tracking-[0.25em]">
-          Scroll down to Accept / Decline Invite
+          Scroll to Choose Your Loadout
         </span>
         <ChevronDown className="w-5 h-5 mt-1 text-[#c8aa6e]" />
       </div>

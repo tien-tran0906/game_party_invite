@@ -24,7 +24,7 @@ export default function RootLayout({
       lang="en"
       className={`${chakraPetch.variable} h-full dark antialiased`}
     >
-      <body className="min-h-full bg-[#060812] text-slate-100 font-sans selection:bg-pink-500/40 selection:text-white overflow-x-hidden">
+      <body className="min-h-full bg-[#060812] text-slate-100 font-sans selection:bg-pink-500/40 selection:text-white overflow-x-clip">
         {children}
       </body>
     </html>

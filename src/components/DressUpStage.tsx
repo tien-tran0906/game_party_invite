@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown, type LucideIcon } from "lucide-react";
 import { COSTUMES, type Costume } from "@/lib/costumes";
 
 const AUTO_ROTATE_MS = 3400;
@@ -178,6 +178,13 @@ export default function DressUpStage() {
         </div>
         <div className="w-56 sm:w-80 h-1.5 rounded-full bg-gradient-to-r from-transparent via-[#7ef9ff] to-transparent shadow-[0_0_18px_4px_rgba(10,200,185,0.85)]" />
         <div className="w-64 sm:w-96 h-3 rounded-b-xl bg-gradient-to-b from-[#1e293b] to-[#090d1a] border border-[#c8aa6e]/40 shadow-[0_8px_20px_rgba(0,0,0,0.8)]" />
+      </div>
+
+      <div className="relative z-10 flex flex-col items-center pt-8 text-slate-400">
+        <span className="font-hud text-xs uppercase tracking-[0.25em]">
+          Scroll down to Accept / Decline Invite
+        </span>
+        <ChevronDown className="w-5 h-5 mt-1 text-[#c8aa6e]" />
       </div>
     </section>
   );
