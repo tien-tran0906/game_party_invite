@@ -55,12 +55,14 @@ export default function RsvpStage() {
           window.clearTimeout(chargeTimer);
           setShowIntro(false);
           setPhase("queue");
+          soundEngine.stopMatchFound();
           return;
         }
         if (!armed || entry.intersectionRatio < 0.5) return;
         armed = false;
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
           setPhase("match");
+          soundEngine.playMatchFound();
           return;
         }
         setPhase("intro");
@@ -73,12 +75,13 @@ export default function RsvpStage() {
     return () => {
       observer.disconnect();
       window.clearTimeout(chargeTimer);
+      soundEngine.stopMatchFound();
     };
   }, []);
 
   const handleReveal = useCallback(() => {
     setPhase("match");
-    soundEngine.playQueuePop();
+    soundEngine.playMatchFound();
   }, []);
 
   const handleIntroDone = useCallback(() => setShowIntro(false), []);
@@ -159,7 +162,7 @@ export default function RsvpStage() {
     <section
       id="mission-rsvp"
       ref={sectionRef}
-      className="relative w-full max-w-3xl mx-auto px-4 py-12 sm:py-16 flex flex-col items-center justify-center min-h-[90vh]"
+      className="relative w-full max-w-3xl mx-auto px-4 py-12 sm:py-16 flex flex-col items-center justify-center min-h-[max(90vh,720px)] [overflow-anchor:none]"
     >
       {phase === "queue" && (
         <p

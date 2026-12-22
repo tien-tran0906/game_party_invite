@@ -1,17 +1,44 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Volume2, VolumeX, Mail, Music } from "lucide-react";
 import EnvelopeScene from "@/components/EnvelopeScene";
-import EventDetailsStage from "@/components/EventDetailsStage";
-import QuestTimelineStage from "@/components/QuestTimelineStage";
-import FoodMenuStage from "@/components/FoodMenuStage";
-import DressUpStage from "@/components/DressUpStage";
-import RsvpStage from "@/components/RsvpStage";
 import JinxGraffiti from "@/components/JinxGraffiti";
-import SmokeClearOverlay from "@/components/SmokeClearOverlay";
 import { soundEngine, MusicTrack } from "@/lib/soundEffects";
 import { PARTY_CONFIG } from "@/lib/partyConfig";
+
+/**
+ * Everything below the envelope (including the Three.js-heavy map and food
+ * scenes) is code-split out of the initial bundle, since none of it is
+ * needed until the envelope finishes opening. The loader functions are
+ * called manually once the envelope animation starts (see handleStart), so
+ * the chunks download in the background during that multi-second animation
+ * instead of competing with it, or with the "Tap for Sound" screen, for
+ * bandwidth and main-thread time.
+ */
+const loadEventDetails = () => import("@/components/EventDetailsStage");
+const loadQuestTimeline = () => import("@/components/QuestTimelineStage");
+const loadFoodMenu = () => import("@/components/FoodMenuStage");
+const loadDressUp = () => import("@/components/DressUpStage");
+const loadRsvp = () => import("@/components/RsvpStage");
+const loadSmokeClear = () => import("@/components/SmokeClearOverlay");
+
+const EventDetailsStage = dynamic(loadEventDetails, { ssr: false });
+const QuestTimelineStage = dynamic(loadQuestTimeline, { ssr: false });
+const FoodMenuStage = dynamic(loadFoodMenu, {
+  ssr: false,
+  loading: () => <div className="min-h-[60vh]" />,
+});
+const DressUpStage = dynamic(loadDressUp, {
+  ssr: false,
+  loading: () => <div className="min-h-[60vh]" />,
+});
+const RsvpStage = dynamic(loadRsvp, {
+  ssr: false,
+  loading: () => <div className="min-h-[60vh]" />,
+});
+const SmokeClearOverlay = dynamic(loadSmokeClear, { ssr: false });
 
 interface TimeLeft {
   days: number;
@@ -39,7 +66,6 @@ export default function HomePage() {
   const [activeTrack, setActiveTrack] = useState<MusicTrack>("lol");
   const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(null);
   const rsvpRef = useRef<HTMLDivElement>(null);
-  const queuePoppedRef = useRef(false);
 
   const handleStart = () => {
     soundEngine.primeAllAudio();
@@ -48,6 +74,21 @@ export default function HomePage() {
     if (!soundEngine.muted) {
       soundEngine.setBackgroundTrack("lol");
     }
+
+    // Warm the chunks for everything past the envelope while its animation
+    // plays, so they're already cached by the time it finishes.
+    const idle =
+      typeof window.requestIdleCallback === "function"
+        ? window.requestIdleCallback
+        : (cb: () => void) => window.setTimeout(cb, 300);
+    idle(() => {
+      loadSmokeClear();
+      loadEventDetails();
+      loadQuestTimeline();
+      loadFoodMenu();
+      loadDressUp();
+      loadRsvp();
+    });
   };
 
   useEffect(() => {
@@ -67,7 +108,6 @@ export default function HomePage() {
 
     if (!opened) {
       soundEngine.setBackgroundTrack("lol");
-      queuePoppedRef.current = false;
       return;
     }
 
@@ -82,10 +122,6 @@ export default function HomePage() {
         if (entry.isIntersecting) {
           soundEngine.setBackgroundTrack("kda");
           setActiveTrack("kda");
-          if (!queuePoppedRef.current) {
-            queuePoppedRef.current = true;
-            soundEngine.playQueuePop();
-          }
         } else {
           soundEngine.setBackgroundTrack("gta");
           setActiveTrack("gta");
@@ -233,7 +269,7 @@ export default function HomePage() {
           }}
         />
       ) : (
-        <div className="flex-1 flex flex-col space-y-20 sm:space-y-28 pb-16">
+        <div className="flex-1 flex flex-col space-y-20 sm:space-y-28 pb-16 overflow-clip">
           <EventDetailsStage />
           <div className="relative">
             <JinxGraffiti variant={0} />

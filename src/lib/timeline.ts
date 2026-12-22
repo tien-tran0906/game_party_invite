@@ -13,7 +13,7 @@ export const QUEST_TIMELINE: QuestPhase[] = [
     timeRange: "5:00 – 6:30 PM",
     title: "Arrival, Drinks & Appetizers",
     description:
-      "Walk in, claim your Summoner name tag, grab a welcome drink, and dig into Tien's bacon-wrapped frankies and Milind's puff pastry bites while the squad assembles.",
+      "Walk in, claim your Summoner name tag, grab a welcome drink, and dig into Tien's Bacon-Wrapped Frankies and Milind's Puff Pastry Bites while the squad assembles.",
     theme: "lol",
     accent: "#0ac8b9",
   },
@@ -31,7 +31,7 @@ export const QUEST_TIMELINE: QuestPhase[] = [
     timeRange: "7:30 – 9:00 PM",
     title: "The Grand Summoner's Dinner",
     description:
-      "Refill HP and mana with chicken biryani and a build-your-own taco bar, then cool down with a yogurt parfait bowl for dessert — the full GTA 3D menu comes out.",
+      "Refill HP and mana with Chicken Biryani and the BYO Taco Bar, then cool down with a Yogurt Parfait Bowl for dessert — the full GTA 3D menu comes out.",
     theme: "lol",
     accent: "#c8aa6e",
   },

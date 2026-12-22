@@ -46,6 +46,14 @@ body {
   font-family: var(--font-app), sans-serif;
 }
 
+/* A sharper, more cinematic face for the envelope reveal's headline moments,
+   distinct from the rounder site-wide font-display/font-hud. */
+.font-envelope-title {
+  font-family: var(--font-orbitron), sans-serif;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+}
+
 /* Hextech & Vice City custom borders and glows */
 .hextech-panel {
   background: linear-gradient(160deg, rgba(14, 21, 38, 0.92), rgba(8, 12, 24, 0.96));

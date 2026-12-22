@@ -190,11 +190,11 @@ export function buildRift() {
   const S = RIFT_SIZE;
   const toWorld = (u: number, v: number) => new THREE.Vector3((u - 0.5) * S, 0, (v - 0.5) * S);
 
-  // Color map (sharp) and height map (low-res, so walls get soft slopes)
+  // Color map and height map
   const colorCanvas = document.createElement("canvas");
-  colorCanvas.width = colorCanvas.height = 1024;
-  paintMap(colorCanvas.getContext("2d")!, 1024, "color");
-  const HN = 256;
+  colorCanvas.width = colorCanvas.height = 512;
+  paintMap(colorCanvas.getContext("2d")!, 512, "color");
+  const HN = 128;
   const heightCanvas = document.createElement("canvas");
   heightCanvas.width = heightCanvas.height = HN;
   const hctx = heightCanvas.getContext("2d", { willReadFrequently: true })!;
@@ -213,7 +213,7 @@ export function buildRift() {
   };
 
   // Terrain: raise vertices by the height map, then recompute normals so slopes shade
-  const SEG = 200;
+  const SEG = 80;
   const geo = new THREE.PlaneGeometry(S, S, SEG, SEG);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position as THREE.BufferAttribute;
@@ -225,7 +225,6 @@ export function buildRift() {
   geo.computeVertexNormals();
   const colorTex = new THREE.CanvasTexture(colorCanvas);
   colorTex.colorSpace = THREE.SRGBColorSpace;
-  colorTex.anisotropy = 4;
   const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: colorTex, roughness: 0.92 }));
   terrain.receiveShadow = true;
   group.add(terrain);
@@ -248,8 +247,8 @@ export function buildRift() {
   // Trees on top of the jungle walls
   const rand = seeded(7);
   const treeSpots: { p: THREE.Vector3; s: number }[] = [];
-  for (let u = 0.02; u < 0.98; u += 0.011) {
-    for (let v = 0.02; v < 0.98; v += 0.011) {
+  for (let u = 0.02; u < 0.98; u += 0.024) {
+    for (let v = 0.02; v < 0.98; v += 0.024) {
       const ju = u + (rand() - 0.5) * 0.008;
       const jv = v + (rand() - 0.5) * 0.008;
       const h = heightAt(ju, jv);
