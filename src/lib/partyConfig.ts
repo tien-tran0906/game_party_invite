@@ -34,11 +34,11 @@ export const PARTY_CONFIG = {
     {
       id: "spring-rolls",
       code: "01",
-      name: "Bacon-Wrapped Frankies & Puff Pastry Bites",
+      name: "Bacon-Wrapped Franks",
       gtaTitle: "WELCOME DROP: BACON & BITES",
       subtitle: "APPETIZERS • WITH WELCOME DRINKS",
       description:
-        "Tien's smoky bacon-wrapped frankies straight off the grill, plus Milind's flaky puff pastry bites — passed around with your first round of welcome drinks.",
+        "Tien's smoky bacon-wrapped franks straight off the grill, plus Milind's flaky puff pastry bites — passed around with your first round of welcome drinks.",
       chefNote: "Grab a drink, grab a bite — the lobby's open.",
       accentColor: "#f59e0b",
       stats: [

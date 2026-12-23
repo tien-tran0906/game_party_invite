@@ -13,7 +13,7 @@ export const QUEST_TIMELINE: QuestPhase[] = [
     timeRange: "5:00 – 6:30 PM",
     title: "Arrival, Drinks & Appetizers",
     description:
-      "Walk in, claim your Summoner name tag, grab a welcome drink, and dig into Tien's Bacon-Wrapped Frankies and Milind's Puff Pastry Bites while the squad assembles.",
+      "Walk in, claim your Summoner name tag, grab a welcome drink, and dig into Tien's Bacon-Wrapped Franks and Milind's Puff Pastry Bites while the squad assembles.",
     theme: "lol",
     accent: "#0ac8b9",
   },
