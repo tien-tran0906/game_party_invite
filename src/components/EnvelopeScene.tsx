@@ -200,12 +200,28 @@ function drawEnvelopeStamp(
   revealedChars: number
 ) {
   const ctx = canvas.getContext("2d")!;
-  ctx.clearRect(0, 0, 1024, 768);
-  // Explicit dest size: canvas already carries the ctx.scale(2,2) set up in
-  // createEnvelopePatternCanvas, and baseImage is a same-size physical copy
-  // of it, so drawing it at its natural size here would double-apply that
-  // scale and only show the top-left quarter.
-  ctx.drawImage(baseImage, 0, 0, 1024, 768);
+  // Only wipe/restore the band the stamp text actually occupies, not the
+  // whole 1024x768 canvas — this runs on every revealed character, and at
+  // the 2x-supersampled resolution a full-canvas clear+copy here was
+  // expensive enough (multiplied by a full GPU texture re-upload below) to
+  // show up as a run of dropped frames across the whole typing phase.
+  const BAND_TOP = 420;
+  const BAND_BOTTOM = 560;
+  const ss = baseImage.width / 1024; // supersample factor set up in createEnvelopePatternCanvas
+  ctx.clearRect(0, BAND_TOP, 1024, BAND_BOTTOM - BAND_TOP);
+  // Source rect is in baseImage's own physical pixels (unaffected by ctx's
+  // transform); dest rect is in ctx's current logical/scaled space.
+  ctx.drawImage(
+    baseImage,
+    0,
+    BAND_TOP * ss,
+    1024 * ss,
+    (BAND_BOTTOM - BAND_TOP) * ss,
+    0,
+    BAND_TOP,
+    1024,
+    BAND_BOTTOM - BAND_TOP
+  );
 
   const line1Count = Math.min(revealedChars, STAMP_LINE_1.length);
   const line2Count = Math.max(0, revealedChars - STAMP_LINE_1.length);
@@ -213,16 +229,19 @@ function drawEnvelopeStamp(
   ctx.textAlign = "center";
   if (line1Count > 0) {
     ctx.save();
-    const serifStack = '"Cinzel Decorative", "Palatino Linotype", Georgia, serif';
-    let fontSize = 44;
-    ctx.font = `700 ${fontSize}px ${serifStack}`;
+    // Same face and weight as the headline above it (font-envelope-title /
+    // font-black), just smaller — the stamp is a supporting detail, not a
+    // second headline.
+    const stampFontStack = '"Orbitron", "Arial Narrow", sans-serif';
+    let fontSize = 34;
+    ctx.font = `900 ${fontSize}px ${stampFontStack}`;
     if ("letterSpacing" in ctx) {
-      (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "1.5px";
+      (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "1px";
     }
     const fullWidth = ctx.measureText(STAMP_LINE_1).width;
     if (fullWidth > 800) {
       fontSize = Math.floor((fontSize * 800) / fullWidth);
-      ctx.font = `700 ${fontSize}px ${serifStack}`;
+      ctx.font = `900 ${fontSize}px ${stampFontStack}`;
     }
     drawGoldworkText(ctx, STAMP_LINE_1.slice(0, line1Count), 512, 480, 448, 486);
     ctx.restore();
@@ -248,10 +267,10 @@ function drawEnvelopeStamp(
     ctx.restore();
 
     ctx.save();
-    const serifStack = '"Cinzel Decorative", "Palatino Linotype", Georgia, serif';
-    ctx.font = `700 30px ${serifStack}`;
+    const stampFontStack = '"Orbitron", "Arial Narrow", sans-serif';
+    ctx.font = `900 22px ${stampFontStack}`;
     if ("letterSpacing" in ctx) {
-      (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "3px";
+      (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "2px";
     }
     drawGoldworkText(ctx, STAMP_LINE_2.slice(0, line2Count), 512, 532, 510, 536);
     ctx.restore();
@@ -680,10 +699,13 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
       opacity: 0,
     });
 
-    // Envelope dimensions: vertical full-screen on phone, horizontal on desktop.
-    // Same silhouette either way (just rotated 90°) so it never looks stretched.
+    // Envelope dimensions: vertical on phone, horizontal on desktop. Portrait
+    // height is cut ~25% from a true full-screen silhouette (4.6->3.45) so
+    // the envelope reads as a more compact tap target instead of taking the
+    // whole screen, and the header below doesn't have to travel as far to
+    // clear it.
     const envW = isPortrait ? 3.05 : 4.6;
-    const envH = isPortrait ? 4.6 : 3.05;
+    const envH = isPortrait ? 3.45 : 3.05;
     const envD = 0.14;
     const flapDrop = envH * (isPortrait ? 0.42 : 0.56);
 
@@ -1029,12 +1051,12 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
     });
-    // Pool trimmed from 180: with the rocket trail and explosion burst below,
-    // this many sprites were staying active (and getting updated+rendered
-    // every frame) for seconds across the impact -> page-swap window, right
-    // when the smoke-clear overlay and the next page are also competing for
-    // main-thread time.
-    const smoke = new SmokeSystem(scene, smokeTextures, 120);
+    // Pool trimmed further (180 -> 120 -> 80): with the rocket trail and
+    // explosion burst below, this many sprites were staying active (and
+    // getting updated+rendered every frame) across the impact -> page-swap
+    // window, right when the smoke-clear overlay and the next page are also
+    // competing for main-thread time.
+    const smoke = new SmokeSystem(scene, smokeTextures, 80);
     const smokeGrays = [0x7d8089, 0x666a73, 0x9a9da5, 0x55585f];
     const pickGray = () => smokeGrays[Math.floor(Math.random() * smokeGrays.length)];
     const randomSpread = (amount: number) =>
@@ -1051,7 +1073,7 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
     // Thick smoke screen that bursts out of the impact point and fills the view
     const spawnSmokeScreen = (center: THREE.Vector3) => {
       // Dense, fire-lit core that rolls outward
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < 16; i++) {
         const dir = new THREE.Vector3(
           Math.random() - 0.5,
           Math.random() - 0.5,
@@ -1072,8 +1094,8 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
         });
       }
       // Wide wall of smoke pushing out to the screen edges and toward the camera
-      for (let i = 0; i < 26; i++) {
-        const angle = (i / 26) * Math.PI * 2 + Math.random() * 0.3;
+      for (let i = 0; i < 18; i++) {
+        const angle = (i / 18) * Math.PI * 2 + Math.random() * 0.3;
         const velocity = new THREE.Vector3(
           Math.cos(angle) * (3 + Math.random() * 5),
           Math.sin(angle) * (2 + Math.random() * 3.5),
@@ -1229,9 +1251,18 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
           const textT = Math.min((elapsed - 11.8) / 5.7, 1);
           const targetChars = Math.floor(textT * totalStampChars);
           if (targetChars > lastDrawnChars) {
-            typeClick((STAMP_LINE_1 + STAMP_LINE_2)[targetChars - 1]);
+            // Keep the per-character click sound for every character, even
+            // if a slow frame jumps past more than one at once.
+            for (let c = lastDrawnChars + 1; c <= targetChars; c++) {
+              typeClick((STAMP_LINE_1 + STAMP_LINE_2)[c - 1]);
+            }
             lastDrawnChars = targetChars;
-            drawEnvelopeStamp(envCanvas, envBase, patternTex, targetChars);
+            // But only redraw the (texture-reupload-costly) canvas every
+            // other character — the typing still reads as smooth at this
+            // pace, and it halves how often that reupload happens.
+            if (targetChars % 2 === 0 || targetChars === totalStampChars) {
+              drawEnvelopeStamp(envCanvas, envBase, patternTex, targetChars);
+            }
           }
         }
 
@@ -1287,10 +1318,10 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
           prevTail.copy(_rocketTail);
           hasPrevTail = true;
         }
-        // Trimmed from 70/s: still reads as a continuous trail, with fewer
-        // sprites left alive (and animated every frame) by the time impact
-        // adds its own burst on top.
-        trailAccumulator += dt * 45;
+        // Trimmed further (70/s -> 45/s -> 30/s): still reads as a
+        // continuous trail, with fewer sprites left alive (and animated
+        // every frame) by the time impact adds its own burst on top.
+        trailAccumulator += dt * 30;
         const trailCount = Math.floor(trailAccumulator);
         trailAccumulator -= trailCount;
         for (let i = 0; i < trailCount; i++) {
@@ -1327,7 +1358,9 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
           soundEngine.playExplosion();
           spawnSmokeScreen(rocketEnd);
           onImpactRef.current?.();
-          openTimeoutRef.current = window.setTimeout(() => onOpenedRef.current(), 2300);
+          // Matches SmokeClearOverlay's new, faster timeline (page swap ~300ms
+          // before its CLEAR_START).
+          openTimeoutRef.current = window.setTimeout(() => onOpenedRef.current(), 1700);
         }
       } else if (animPhase === "explode") {
 
@@ -1424,11 +1457,13 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
           <ChevronsRight className="w-3.5 h-3.5" />
         </button>
       )}
-      {/* Header: starts centered, types letter-by-letter, then glides to top */}
+      {/* Header: starts centered, types letter-by-letter, then settles higher
+          (not all the way to the top edge — less total travel, and the
+          shorter envelope below has room for it without a full-screen glide) */}
       <div
         className={`fixed left-0 right-0 z-10 px-4 text-center pointer-events-none select-none transition-all duration-[1500ms] ease-out ${
           headerAtTop
-            ? "top-16 sm:top-7 translate-y-0"
+            ? "top-28 sm:top-7 translate-y-0"
             : "top-1/2 -translate-y-1/2"
         }`}
       >

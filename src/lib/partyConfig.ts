@@ -34,8 +34,8 @@ export const PARTY_CONFIG = {
     {
       id: "spring-rolls",
       code: "01",
-      name: "Bacon-Wrapped Franks",
-      gtaTitle: "WELCOME DROP: BACON & BITES",
+      name: "Franks & Puffs",
+      gtaTitle: "WELCOME DROP: BACON-WRAPPED FRANKS + PUFF PASTRY BITES",
       subtitle: "APPETIZERS • WITH WELCOME DRINKS",
       description:
         "Tien's smoky bacon-wrapped franks straight off the grill, plus Milind's flaky puff pastry bites — passed around with your first round of welcome drinks.",
@@ -56,7 +56,7 @@ export const PARTY_CONFIG = {
       subtitle: "MAIN COURSE • BUILD YOUR OWN",
       description:
         "Fragrant chicken biryani layered with saffron rice, paired with a build-your-own taco bar loaded with all the fixings — pick a lane or load up both.",
-      chefNote: "Milind's heavy-hitter main — guaranteed 5-star wanted level.",
+      chefNote: "Milind simmers the biryani low and slow while Tien stacks the taco bar — two chefs, one main course, zero truce.",
       accentColor: "#ff2e93",
       stats: [
         { label: "RICHNESS", value: 96 },

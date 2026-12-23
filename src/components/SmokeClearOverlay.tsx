@@ -3,10 +3,12 @@
 import React, { useEffect, useRef } from "react";
 import { getOverlaySmokeImages } from "@/lib/smokeParticles";
 
-// Timeline (seconds from the rocket impact)
-const BUILD_END = 1.2; // smoke fully covers the screen
-const CLEAR_START = 2.6; // page has swapped underneath (swap happens at 2.3s)
-const CLEAR_END = 4.4;
+// Timeline (seconds from the rocket impact). Compressed from 1.2/2.6/4.4 —
+// the full cover-to-clear cycle felt sluggish, so the whole thing now runs
+// noticeably faster end to end.
+const BUILD_END = 0.9; // smoke fully covers the screen
+const CLEAR_START = 2.0; // page has swapped underneath (swap happens at 1.7s)
+const CLEAR_END = 3.1;
 
 interface Puff {
   dirX: number;
@@ -63,7 +65,9 @@ export default function SmokeClearOverlay({ onDone }: { onDone: () => void }) {
     const images = getOverlaySmokeImages();
 
     const big = Math.max(w, h);
-    const puffCount = isMobile ? 20 : 30;
+    // Lighter than before (20/30) — fewer puffs to draw every frame, for a
+    // smoother clear now that it also has less time to run in.
+    const puffCount = isMobile ? 14 : 22;
     const puffs: Puff[] = Array.from({ length: puffCount }, (_, i) => {
       const angle = Math.random() * Math.PI * 2;
       const size1 = big * (0.45 + Math.random() * 0.35);
