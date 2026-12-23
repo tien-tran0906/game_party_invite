@@ -151,7 +151,7 @@ export default function HomePage() {
       : null;
 
   return (
-    <main className="min-h-screen w-full overflow-x-clip flex flex-col relative">
+    <main className="min-h-[100dvh] w-full overflow-x-clip flex flex-col relative">
       {/* Sound Toggle on the Envelope Screen */}
       {started && !opened && (
         <div className="fixed top-4 right-4 z-50 flex items-center gap-2">

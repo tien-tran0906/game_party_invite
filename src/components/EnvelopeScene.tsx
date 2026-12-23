@@ -619,7 +619,22 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
     const camera = new THREE.PerspectiveCamera(42, initialAspect, 0.1, 100);
     const getCameraZ = (aspect: number) =>
       aspect < 1 ? Math.max(8.0, 5.2 / Math.max(aspect, 0.42)) : 7.6;
-    camera.position.set(0, 0.15, getCameraZ(initialAspect));
+    // On phones the envelope renders dead-center in the full viewport while
+    // the header (fixed, docked above it) eats into the space above — so the
+    // header+envelope block as a whole sits above true center, leaving more
+    // empty space below the envelope than above the header. This nudges the
+    // camera to push that block down by a fixed fraction of the frame, in
+    // lockstep with the matching shift on the header's own "docked" top
+    // offset below (top-48, up from a plain top-28) — moving both by the
+    // same amount keeps the gap between header and envelope exactly as it
+    // was, instead of stretching it.
+    const getCameraY = (aspect: number) => {
+      if (aspect >= 1) return 0.15;
+      const visibleHeight =
+        2 * getCameraZ(aspect) * Math.tan(THREE.MathUtils.degToRad(21));
+      return 0.15 + visibleHeight * 0.0859;
+    };
+    camera.position.set(0, getCameraY(initialAspect), getCameraZ(initialAspect));
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(width, height);
@@ -1402,6 +1417,7 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
       const aspect = w / h;
       camera.aspect = aspect;
       camera.position.z = getCameraZ(aspect);
+      camera.position.y = getCameraY(aspect);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
@@ -1459,11 +1475,15 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
       )}
       {/* Header: starts centered, types letter-by-letter, then settles higher
           (not all the way to the top edge — less total travel, and the
-          shorter envelope below has room for it without a full-screen glide) */}
+          shorter envelope below has room for it without a full-screen glide).
+          The mobile docked offset (top-48, up from a plain top-28) moves in
+          lockstep with the matching camera.y shift in the 3D setup above —
+          together they move the whole header+envelope block down to balance
+          the top/bottom whitespace, without changing the gap between them. */}
       <div
         className={`fixed left-0 right-0 z-10 px-4 text-center pointer-events-none select-none transition-all duration-[1500ms] ease-out ${
           headerAtTop
-            ? "top-28 sm:top-7 translate-y-0"
+            ? "top-48 sm:top-7 translate-y-0"
             : "top-1/2 -translate-y-1/2"
         }`}
       >
