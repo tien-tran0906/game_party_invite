@@ -23,10 +23,16 @@ function createEnvelopePatternCanvas(): {
   baseImage: HTMLCanvasElement;
   tex: THREE.CanvasTexture;
 } {
+  // Rendered at 2x and scaled back down (supersampled) so the stamp text —
+  // mapped onto a 3D mesh that can fill most of the screen — stays crisp
+  // instead of the soft, low-texel blur a plain 1024x768 texture gave it.
+  // Everything below still draws in the original 1024x768 logical space.
+  const SS = 2;
   const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 768;
+  canvas.width = 1024 * SS;
+  canvas.height = 768 * SS;
   const ctx = canvas.getContext("2d")!;
+  ctx.scale(SS, SS);
 
   // Deep obsidian-navy cardstock base
   const grad = ctx.createLinearGradient(0, 0, 1024, 768);
@@ -132,10 +138,11 @@ function createEnvelopePatternCanvas(): {
     }
   }
 
-  // Save clean base image before drawing letter-by-letter stamp
+  // Save clean base image (full physical resolution, 1:1 pixel copy) before
+  // drawing the letter-by-letter stamp
   const baseImage = document.createElement("canvas");
-  baseImage.width = 1024;
-  baseImage.height = 768;
+  baseImage.width = 1024 * SS;
+  baseImage.height = 768 * SS;
   baseImage.getContext("2d")!.drawImage(canvas, 0, 0);
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -194,7 +201,11 @@ function drawEnvelopeStamp(
 ) {
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, 1024, 768);
-  ctx.drawImage(baseImage, 0, 0);
+  // Explicit dest size: canvas already carries the ctx.scale(2,2) set up in
+  // createEnvelopePatternCanvas, and baseImage is a same-size physical copy
+  // of it, so drawing it at its natural size here would double-apply that
+  // scale and only show the top-left quarter.
+  ctx.drawImage(baseImage, 0, 0, 1024, 768);
 
   const line1Count = Math.min(revealedChars, STAMP_LINE_1.length);
   const line2Count = Math.max(0, revealedChars - STAMP_LINE_1.length);
@@ -202,11 +213,11 @@ function drawEnvelopeStamp(
   ctx.textAlign = "center";
   if (line1Count > 0) {
     ctx.save();
-    const serifStack = '"Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif';
-    let fontSize = 35;
+    const serifStack = '"Cinzel Decorative", "Palatino Linotype", Georgia, serif';
+    let fontSize = 44;
     ctx.font = `700 ${fontSize}px ${serifStack}`;
     if ("letterSpacing" in ctx) {
-      (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "2.5px";
+      (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "1.5px";
     }
     const fullWidth = ctx.measureText(STAMP_LINE_1).width;
     if (fullWidth > 800) {
@@ -237,10 +248,10 @@ function drawEnvelopeStamp(
     ctx.restore();
 
     ctx.save();
-    const serifStack = '"Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif';
-    ctx.font = `700 24px ${serifStack}`;
+    const serifStack = '"Cinzel Decorative", "Palatino Linotype", Georgia, serif';
+    ctx.font = `700 30px ${serifStack}`;
     if ("letterSpacing" in ctx) {
-      (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "4px";
+      (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "3px";
     }
     drawGoldworkText(ctx, STAMP_LINE_2.slice(0, line2Count), 512, 532, 510, 536);
     ctx.restore();
@@ -1421,7 +1432,7 @@ export default function EnvelopeScene({ onOpened, onImpact }: EnvelopeSceneProps
             : "top-1/2 -translate-y-1/2"
         }`}
       >
-        <h1 className="font-envelope-title text-2xl sm:text-4xl font-black tracking-wider text-[#f0e6d2] drop-shadow-[0_2px_16px_rgba(200,170,110,0.5)] min-h-[1.3em]">
+        <h1 className="font-envelope-title text-goldwork text-2xl sm:text-4xl font-black tracking-wider drop-shadow-[0_2px_16px_rgba(200,170,110,0.5)] min-h-[1.3em]">
           {HEADER_TITLE.slice(0, headerTitleCount)}
         </h1>
         <p className="font-hud text-[11px] sm:text-sm tracking-[0.22em] sm:tracking-[0.35em] uppercase text-[#0ac8b9] mt-1.5 min-h-[1.3em]">
