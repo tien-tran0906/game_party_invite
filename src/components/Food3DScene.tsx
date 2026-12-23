@@ -21,22 +21,26 @@ function buildAppetizerModel(): THREE.Group {
   plate.receiveShadow = true;
   group.add(plate);
 
-  // Tien's bacon-wrapped frankies
+  // Tien's bacon-wrapped franks
   const frankMat = new THREE.MeshStandardMaterial({ color: 0xd98a6b, roughness: 0.55 });
   const baconMat = new THREE.MeshStandardMaterial({ color: 0x8a2e18, roughness: 0.42, metalness: 0.05 });
 
   const createFrank = (x: number, y: number, z: number, ry: number, rz = 0) => {
     const f = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.95, 6, 14), frankMat);
+    // Slimmer frank — the bacon wrap below is the star, so it should read
+    // as thick, chunky coils around a smaller sausage, not the other way
+    // around.
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.78, 6, 14), frankMat);
     body.rotation.z = Math.PI / 2;
     body.castShadow = true;
     f.add(body);
 
-    // Bacon spiral wrap
+    // Bacon spiral wrap: wider radius and a thicker tube than the frank
+    // itself, so each coil bulges out well past the sausage underneath.
     for (let i = 0; i < 4; i++) {
-      const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.05, 6, 16), baconMat);
+      const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.075, 6, 16), baconMat);
       wrap.rotation.y = Math.PI / 2.4;
-      wrap.position.x = -0.42 + i * 0.28;
+      wrap.position.x = -0.34 + i * 0.23;
       f.add(wrap);
     }
 

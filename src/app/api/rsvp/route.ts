@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import QRCode from "qrcode";
 
 // Escapes user-supplied text before it's interpolated into the notification email's HTML.
 function escapeHtml(value: string): string {
@@ -66,6 +67,25 @@ export async function POST(req: NextRequest) {
     if (gmailUser && gmailAppPassword && notifyEmail) {
       try {
         const isAccepted = status === "accepted";
+
+        // Same self-contained pass link the guest's own QR points to (see
+        // RsvpStage's passUrl) — rebuilt here so the host's email carries a
+        // scannable copy of it too, with no server-side guest list involved.
+        let qrAttachment: { filename: string; content: Buffer; cid: string } | null = null;
+        if (isAccepted) {
+          const passUrl = `${req.nextUrl.origin}/pass?${new URLSearchParams({
+            name,
+            gamerTag,
+            cosplay: cosplay || "Mystery Champion",
+          }).toString()}`;
+          const qrBuffer = await QRCode.toBuffer(passUrl, {
+            width: 320,
+            margin: 1,
+            color: { dark: "#010a13", light: "#ffffff" },
+          });
+          qrAttachment = { filename: "summoner-pass-qr.png", content: qrBuffer, cid: "summoner-qr" };
+        }
+
         const transporter = nodemailer.createTransport({
           service: "gmail",
           auth: { user: gmailUser, pass: gmailAppPassword },
@@ -89,7 +109,14 @@ export async function POST(req: NextRequest) {
             }
             <p><strong>Note:</strong> ${escapeHtml(note) || "None"}</p>
             <p><strong>Time:</strong> ${timestamp}</p>
+            ${
+              qrAttachment
+                ? `<p><strong>Summoner Pass QR:</strong></p>
+                   <img src="cid:${qrAttachment.cid}" width="200" height="200" alt="Summoner Pass QR code for ${escapeHtml(name)}" />`
+                : ""
+            }
           `,
+          attachments: qrAttachment ? [qrAttachment] : undefined,
         });
         notifiedVia.push("email");
       } catch (err) {
